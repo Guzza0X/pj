@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prijsjager — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Prijsjager — mobile prototype
+   Design system: Material Design 3 (Material You) tokens, green seed.
+   Alle prijzen zijn voorbeelddata (prototype).
+------------------------------------------------------------------ */
+:root{
+  /* M3 colour tokens (light, green seed) */
+  --primary:#1c6b3c;
+  --on-primary:#ffffff;
+  --primary-c:#9ff0b6;
+  --on-primary-c:#00210b;
+  --surface:#f8faf3;
+  --card:#ffffff;
+  --surface-2:#eef2e6;
+  --nav-pill:#c9e8cd;
+  --outline:#dde4d4;
+  --outline-strong:#c8d2bc;
+  --ink:#1a1d17;
+  --ink-2:#434839;
+  --muted:#6e7563;
+  --deal-bg:#ffe3b0;
+  --deal-ink:#6a4200;
+  --warn-bg:#fff3d1;
+  --warn-ink:#6b5300;
+  --err:#b3261e;
+  --save:#1c6b3c;
+  /* ketenkleuren (indicatief) */
+  --ah:#0066b9; --jumbo:#e30613; --lidl:#00005f; --aldi:#e65100; --plus:#f26522;
+  --r-card:16px; --r-chip:8px; --r-full:999px;
+  --e1:0 1px 2px rgba(20,24,16,.10),0 1px 3px rgba(20,24,16,.06);
+  --e2:0 2px 8px rgba(20,24,16,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Roboto','Segoe UI',system-ui,sans-serif;
+  background:#e8ebe2;
+  color:var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;
+}
+.stage{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px}
+.stage-note{font-size:12px;color:#7a8172;max-width:400px;text-align:center}
+.phone{
+  width:min(400px,100vw);
+  height:min(840px,96vh);
+  background:var(--surface);
+  border-radius:44px;
+  border:9px solid #171a15;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  box-shadow:0 18px 50px rgba(20,24,16,.28);
+  position:relative;
+}
+@media (max-width:460px){
+  body{background:var(--surface)}
+  .stage{padding:0;gap:0}
+  .stage-note{display:none}
+  .phone{width:100vw;height:100vh;height:100dvh;border-radius:0;border:none;box-shadow:none}
+}
+/* statusbar */
+.statusbar{
+  height:40px;flex:0 0 40px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;font-size:13px;font-weight:500;color:var(--ink);
+}
+.statusbar .icons{display:flex;align-items:center;gap:6px}
+.sig{display:flex;align-items:flex-end;gap:1.5px}
+.sig i{width:3px;background:var(--ink);border-radius:1px;display:block}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px;opacity:.35}
+.batt{width:22px;height:11px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
+.batt::after{content:"";position:absolute;right:-3.5px;top:2.5px;width:2px;height:4px;background:var(--ink);border-radius:1px}
+.batt i{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:60%;background:var(--ink);border-radius:1px}
+/* app body & views */
+.appbody{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+.viewscroll{flex:1;overflow-y:auto;padding:4px 16px 24px;scrollbar-width:thin}
+/* app bar */
+.appbar{padding:10px 16px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.appbar h1{font-size:22px;font-weight:700;letter-spacing:.2px}
+.appbar .sub{width:100%;font-size:13px;color:var(--muted);margin-top:-4px}
+.badge-proto{
+  font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
+  background:var(--deal-bg);color:var(--deal-ink);border-radius:var(--r-full);padding:3px 8px;
+}
+.loc-chip{
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;
+  border:1px solid var(--outline-strong);border-radius:var(--r-full);padding:4px 10px;color:var(--ink-2);
+  background:var(--card);
+}
+.loc-chip svg{width:13px;height:13px}
+/* cards & lists */
+.card{
+  background:var(--card);border:1px solid var(--outline);border-radius:var(--r-card);
+  box-shadow:var(--e1);padding:14px 16px;margin-bottom:12px;
+}
+.section-title{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:18px 2px 8px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.price{font-variant-numeric:tabular-nums;font-weight:700}
+/* add row */
+.addrow{display:flex;gap:8px;margin-bottom:10px}
+.addrow input{
+  flex:1;height:46px;border-radius:var(--r-full);border:1px solid var(--outline-strong);
+  background:var(--card);padding:0 18px;font-size:14px;font-family:inherit;color:var(--ink);outline:none;
+}
+.addrow input:focus{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.btn{
+  border:none;border-radius:var(--r-full);font-family:inherit;font-weight:500;font-size:14px;
+  height:46px;padding:0 22px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:filter .15s, transform .05s;
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-tonal{background:var(--nav-pill);color:var(--on-primary-c)}
+.btn-text{background:transparent;color:var(--primary);padding:0 12px;height:40px}
+.btn[disabled]{opacity:.45;cursor:default}
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{
+  border:1px solid var(--outline-strong);background:var(--card);color:var(--ink-2);
+  border-radius:var(--r-chip);height:32px;padding:0 12px;font-size:13px;font-weight:500;
+  cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;
+}
+.chip:hover{background:var(--surface-2)}
+.chip.on{background:var(--nav-pill);border-color:transparent;color:var(--on-primary-c);font-weight:700}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+/* list items */
+.item{
+  background:var(--card);border:1px solid var(--outline);border-radius:var(--r-card);
+  box-shadow:var(--e1);margin-bottom:8px;overflow:hidden;
+}
+.item-main{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.stepper{display:flex;align-items:center;gap:2px;background:var(--surface-2);border-radius:var(--r-full);padding:3px}
+.stepper button{
+  width:30px;height:30px;border:none;border-radius:50%;background:transparent;cursor:pointer;
+  font-size:16px;color:var(--ink-2);display:flex;align-items:center;justify-content:center;font-family:inherit;
+}
+.stepper button:hover{background:var(--card)}
+.stepper .qty{min-width:22px;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.item-price{min-width:74px;text-align:right}
+.item-price .p{font-size:15px}
+.item-price .s{font-size:11px;color:var(--muted)}
+.icon-btn{
+  width:34px;height:34px;border:none;border-radius:50%;background:transparent;cursor:pointer;
+  color:var(--muted);font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 34px;
+}
+.icon-btn:hover{background:var(--surface-2);color:var(--err)}
+.item-break{border-top:1px dashed var(--outline);padding:10px 14px;background:#fcfdf9}
+.break-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--surface-2)}
+.break-row:last-child{border-bottom:none}
+.break-row .dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.break-row .nm{flex:1}
+.break-row .pr{font-variant-numeric:tabular-nums;font-weight:500}
+.break-row.best .pr{color:var(--save);font-weight:700}
+.break-row.gone{color:var(--muted)}
+/* badges */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;
+  border-radius:var(--r-full);padding:2.5px 8px;white-space:nowrap;
+}
+.badge-deal{background:var(--deal-bg);color:var(--deal-ink)}
+.badge-save{background:var(--primary-c);color:var(--on-primary-c)}
+.badge-warn{background:var(--warn-bg);color:var(--warn-ink)}
+.badge-store{background:var(--surface-2);color:var(--ink-2);font-weight:500}
+/* CTA */
+.cta-wrap{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,var(--surface) 40%)}
+.btn-block{width:100%;height:52px;font-size:15px}
+/* progress */
+.scan-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--surface-2);font-size:14px}
+.scan-row:last-child{border-bottom:none}
+.scan-row .dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.scan-row .nm{flex:1;font-weight:500}
+.scan-row .st{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scan-row.done .st{color:var(--save);font-weight:700}
+.spinner{
+  width:16px;height:16px;border:2px solid var(--outline-strong);border-top-color:var(--primary);
+  border-radius:50%;animation:spin .7s linear infinite;flex:0 0 16px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+/* switches */
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0}
+.switch-row .lbl{font-size:14px;font-weight:500}
+.switch-row .cap{font-size:12px;color:var(--muted);margin-top:2px}
+.switch{
+  width:48px;height:28px;border-radius:var(--r-full);background:var(--surface-2);
+  border:1.5px solid var(--outline-strong);position:relative;cursor:pointer;flex:0 0 48px;
+  transition:background .18s,border-color .18s;
+}
+.switch::after{
+  content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:var(--muted);transition:transform .18s,background .18s,width .18s,height .18s;
+}
+.switch.on{background:var(--primary);border-color:var(--primary)}
+.switch.on::after{transform:translateX(20px);background:#fff;width:20px;height:20px;top:2px;left:2px}
+/* summary */
+.sum-hero{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sum-hero .big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.sum-hero .who{font-size:15px;font-weight:700}
+.sum-sub{font-size:13px;color:var(--ink-2);margin-top:4px}
+/* store cards */
+.store-card{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.store-card .dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px}
+.store-card .nm{flex:1;min-width:0}
+.store-card .nm b{font-size:14px}
+.store-card .nm .cap{font-size:12px;color:var(--muted);margin-top:1px}
+.store-card .tot{text-align:right}
+.store-card .tot .p{font-size:16px}
+.store-card .tot .cap{font-size:11px;color:var(--muted)}
+.store-card.winner{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary),var(--e1)}
+/* split plan */
+.split-item{font-size:13px;padding:3px 0;color:var(--ink-2)}
+.split-total{border-top:1px solid var(--outline);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+/* folder */
+.offer{display:flex;gap:12px;align-items:flex-start}
+.offer .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:0 0 10px}
+.offer-body{flex:1;min-width:0}
+.offer-name{font-size:14px;font-weight:500}
+.offer-store{font-size:12px;color:var(--muted);margin-top:1px}
+.offer-prices{margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.offer-prices .new{font-size:16px}
+.offer-prices .old{font-size:12px;color:var(--muted);text-decoration:line-through}
+.offer-foot{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn-mini{
+  height:32px;padding:0 14px;font-size:12.5px;border-radius:var(--r-full);border:1px solid var(--outline-strong);
+  background:var(--card);color:var(--primary);font-weight:700;cursor:pointer;font-family:inherit;
+}
+.btn-mini:hover{background:var(--surface-2)}
+.pipeline{counter-reset:step;list-style:none;margin-top:8px}
+.pipeline li{
+  counter-increment:step;position:relative;padding:6px 0 6px 34px;font-size:13px;color:var(--ink-2);
+}
+.pipeline li::before{
+  content:counter(step);position:absolute;left:0;top:6px;width:22px;height:22px;border-radius:50%;
+  background:var(--nav-pill);color:var(--on-primary-c);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+/* settings */
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--surface-2)}
+.set-row:last-child{border-bottom:none}
+.set-row .lbl{font-size:14px;font-weight:500}
+.set-row .cap{font-size:12px;color:var(--muted);margin-top:2px}
+input[type=range]{width:150px;accent-color:var(--primary)}
+.radius-val{font-weight:700;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+/* bottom nav */
+.bottomnav{
+  flex:0 0 66px;display:flex;background:var(--surface-2);border-top:1px solid var(--outline);
+  padding:8px 6px 10px;gap:2px;
+}
+.nav-btn{
+  flex:1;border:none;background:transparent;cursor:pointer;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);
+  font-size:11px;font-weight:500;border-radius:14px;padding:4px 0;
+}
+.nav-btn .ic{
+  width:56px;height:30px;border-radius:var(--r-full);display:flex;align-items:center;justify-content:center;
+  transition:background .18s;
+}
+.nav-btn svg{width:21px;height:21px}
+.nav-btn.on{color:var(--ink);font-weight:700}
+.nav-btn.on .ic{background:var(--nav-pill);color:var(--on-primary-c)}
+/* snackbar */
+#snackbar{
+  position:absolute;left:50%;bottom:84px;transform:translate(-50%,20px);
+  background:#2c302a;color:#f2f4ec;font-size:13px;border-radius:10px;padding:11px 16px;
+  max-width:86%;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;
+  display:flex;align-items:center;gap:10px;box-shadow:var(--e2);
+}
+#snackbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#snackbar button{background:none;border:none;color:var(--primary-c);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px}
+/* empty state */
+.empty{
+  text-align:center;padding:36px 20px;color:var(--muted);font-size:14px;
+  border:1.5px dashed var(--outline-strong);border-radius:var(--r-card);background:var(--card);
+}
+.empty b{display:block;color:var(--ink-2);font-size:15px;margin-bottom:6px}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c6b3c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div class="stage">
+<div class="phone" role="application" aria-label="Prijsjager prototype">
+
+  <div class="statusbar" aria-hidden="true">
+    <span id="sbTime">21:14</span>
+    <span class="icons">
+      <span class="sig"><i></i><i></i><i></i><i></i></span>
+      <span class="batt"><i></i></span>
+    </span>
+  </div>
+
+  <main class="appbody">
+
+    <!-- ==================== LIJST ==================== -->
+    <section class="view active" id="view-lijst" aria-label="Boodschappenlijst">
+      <div class="appbar">
+        <h1>Prijsjager</h1>
+        <span class="badge-proto">prototype</span>
+        <span class="loc-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          Tegelen · <span id="radiusChip">15</span> km
+        </span>
+        <span class="sub">Week 52 · 21–26 dec · prijzen: voorbeelddata</span>
+      </div>
+      <div class="viewscroll">
+        <div class="addrow">
+          <input id="addInput" list="catList" placeholder="Voeg product toe…" autocomplete="off" aria-label="Product toevoegen">
+          <datalist id="catList"></datalist>
+          <button class="btn btn-primary" id="addBtn" aria-label="Toevoegen">+</button>
+        </div>
+        <div class="chips" id="suggestChips" aria-label="Suggesties"></div>
+        <div class="section-title">Jouw lijst <span id="listCount" class="muted"></span></div>
+        <div id="listItems"></div>
+        <div class="cta-wrap">
+          <button class="btn btn-primary btn-block" id="ctaCompare">Vergelijk prijzen</button>
+        </div>
+        <p class="small muted" style="text-align:center;margin-top:10px">
+          Prototype — alle prijzen en aanbiedingen zijn voorbeelddata.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VERGELIJK ==================== -->
+    <section class="view" id="view-vergelijk" aria-label="Prijzen vergelijken">
+      <div class="appbar">
+        <h1>Prijzen</h1>
+        <span class="sub" id="cmpSub">Vergelijk je lijst met 5 winkels binnen 15 km</span>
+      </div>
+      <div class="viewscroll" id="cmpContent"></div>
+    </section>
+
+    <!-- ==================== FOLDER ==================== -->
+    <section class="view" id="view-folder" aria-label="Weekfolders">
+      <div class="appbar">
+        <h1>Weekfolder</h1>
+        <span class="sub">Automatische scan van 5 ketens · week 52</span>
+      </div>
+      <div class="viewscroll">
+        <div class="card" id="scanCard">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div>
+              <div style="font-size:14px;font-weight:700" id="scanTitle">Scanstatus: 5/5 ketens</div>
+              <div class="small muted" id="scanMeta">Laatste scan: 23 dec, 03:12 · nachtroutine</div>
+            </div>
+            <button class="btn-mini" id="scanNowBtn">Scan nu</button>
+          </div>
+          <div id="scanFeed" style="margin-top:8px"></div>
+        </div>
+        <div class="chips" id="folderChips" aria-label="Filter op winkel"></div>
+        <div id="folderList"></div>
+        <div class="card" style="margin-top:16px">
+          <div style="font-size:14px;font-weight:700">Zo werkt de wekelijkse scan</div>
+          <ol class="pipeline">
+            <li>Folder ophalen — per keten: gestructureerde pagina, folder-JSON of PDF.</li>
+            <li>Uitlezen — prijs, aktiemechaniek en geldigheid per product (OCR waar nodig).</li>
+            <li>Matchen — op EAN eerst, daarna op naam + merk + inhoud.</li>
+            <li>Jouw lijst updaten — prijzen en dealtips automatisch ververst.</li>
+          </ol>
+          <p class="small muted" style="margin-top:8px">Voor dit prototype staat de folder van deze week alvast vol met voorbeelddata.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INSTELLINGEN ==================== -->
+    <section class="view" id="view-instellingen" aria-label="Instellingen">
+      <div class="appbar">
+        <h1>Instellingen</h1>
+      </div>
+      <div class="viewscroll">
+        <div class="section-title">Locatie</div>
+        <div class="card">
+          <div class="set-row">
+            <div><div class="lbl">Thuis</div><div class="cap">Tegelen (vast in prototype)</div></div>
+            <span class="badge badge-store">5913 XX</span>
+          </div>
+          <div class="set-row">
+            <div><div class="lbl">Straal</div><div class="cap">Winkels binnen deze straal meenemen</div></div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="range" id="radiusRange" min="5" max="25" step="1" value="15" aria-label="Straal in kilometer">
+              <span class="radius-val" id="radiusVal">15 km</span>
+            </div>
+          </div>
+        </div>
+        <div class="section-title">Winkels</div>
+        <div class="card" id="storeToggles"></div>
+        <div class="section-title">Weergave &amp; rekenregels</div>
+        <div class="card">
+          <div class="switch-row">
+            <div><div class="lbl">Dealprijzen meerekenen</div><div class="cap">3 voor 2 / 1+1 tellen alleen mee als de qty in je lijst voldoet</div></div>
+            <div class="switch on" id="swDeals" role="switch" aria-checked="true" tabindex="0"></div>
+          </div>
+          <div class="switch-row">
+            <div><div class="lbl">Split-mand</div><div class="cap">Goedkoopste winkel per product, over meerdere winkels verspreid</div></div>
+            <div class="switch" id="swSplit" role="switch" aria-checked="false" tabindex="0"></div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--surface-2);border-style:dashed">
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px">Over dit prototype</div>
+          <p class="small" style="color:var(--ink-2)">
+            Klikbare app-proto (mobile first, Material Design 3). Alle prijzen, aanbiedingen en
+            winkellocaties zijn voorbeelddata. In v2: echte data via een supermarkt-API
+            (zie research-document in deze map).
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- bottom nav -->
+  <nav class="bottomnav" aria-label="Hoofdnavigatie">
+    <button class="nav-btn on" data-view="lijst" aria-label="Lijst">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+      Lijst
+    </button>
+    <button class="nav-btn" data-view="vergelijk" aria-label="Prijzen vergelijken">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20v-8M12 20V5M19 20v-6"/></svg></span>
+      Prijzen
+    </button>
+    <button class="nav-btn" data-view="folder" aria-label="Weekfolder">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg></span>
+      Folder
+    </button>
+    <button class="nav-btn" data-view="instellingen" aria-label="Instellingen">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="7" cy="17" r="2.2"/></svg></span>
+      Meer
+    </button>
+  </nav>
+
+  <div id="snackbar" role="status"></div>
+</div>
+<p class="stage-note">Prijsjager · klikbaar prototype — werkend in deze browser; smaller venster = mobielweergave. Prijzen zijn voorbeelddata.</p>
+</div>
+
+<script>
+/* ==================================================================
+   DATA (prototype — voorbeelddata, week 52, decor 2026)
+================================================================== */
+const CHAINS = {
+  ah:    {name:'Albert Heijn', color:'var(--ah)',    hex:'#0066b9', offers:2638},
+  jumbo: {name:'Jumbo',        color:'var(--jumbo)', hex:'#e30613', offers:1745},
+  lidl:  {name:'Lidl',         color:'var(--lidl)',  hex:'#00005f', offers:142},
+  aldi:  {name:'Aldi',         color:'var(--aldi)',  hex:'#e65100', offers:272},
+  plus:  {name:'PLUS',         color:'var(--plus)',  hex:'#f26522', offers:1746},
+};
+const STORE_LOCS = { /* dichtstbijzijnd vestigen per keten, indicatief */
+  ah:{loc:'Tegelen', km:0.4}, jumbo:{loc:'Tegelen', km:0.9}, plus:{loc:'Tegelen', km:0.6},
+  lidl:{loc:'Tegelen', km:1.2}, aldi:{loc:'Tegelen', km:1.8},
+};
+/* prijzen per product per keten (€/stuks), null = niet in assortiment (prototype) */
+const CATALOG = [
+ {id:'melk',        name:'Halfvolle melk 1 L',      cat:'Zuivel',      prices:{ah:1.49,jumbo:1.39,lidl:1.09,aldi:1.05,plus:1.25}},
+ {id:'eieren',      name:'Eieren 10 stuks',        cat:'Zuivel',      prices:{ah:3.19,jumbo:2.99,lidl:2.69,aldi:2.59,plus:2.89}},
+ {id:'bananen',     name:'Bananen 1 kg',           cat:'Fruit',       prices:{ah:2.19,jumbo:1.99,lidl:1.69,aldi:1.59,plus:1.89}},
+ {id:'brood',       name:'Volkoren brood 800 g',   cat:'Brood',       prices:{ah:2.79,jumbo:2.49,lidl:1.49,aldi:1.39,plus:2.19}},
+ {id:'kaas',        name:'Belegen 48+ 400 g',      cat:'Kaas',        prices:{ah:4.29,jumbo:3.99,lidl:3.29,aldi:3.19,plus:3.79}},
+ {id:'haloumi',     name:'Haloumi 200 g',          cat:'Kaas',        prices:{ah:2.99,jumbo:2.79,lidl:2.29,aldi:null,plus:2.49}},
+ {id:'kipfilet',    name:'Kipfilet 500 g',         cat:'Vlees',       prices:{ah:6.49,jumbo:5.99,lidl:4.99,aldi:4.79,plus:5.49}},
+ {id:'gehakt',      name:'Rundergehakt 500 g',     cat:'Vlees',       prices:{ah:5.29,jumbo:4.99,lidl:4.29,aldi:4.19,plus:4.79}},
+ {id:'spaghetti',   name:'Spaghetti 500 g',        cat:'Pasta',       prices:{ah:1.89,jumbo:1.69,lidl:0.99,aldi:0.94,plus:1.49}},
+ {id:'tomatensaus', name:'Tomatensaus 700 g',      cat:'Sauzen',      prices:{ah:2.49,jumbo:2.29,lidl:1.29,aldi:1.19,plus:1.99}},
+ {id:'koffie',      name:'Gemalen koffie 500 g',   cat:'Koffie & thee',prices:{ah:6.99,jumbo:6.49,lidl:4.49,aldi:4.29,plus:5.99}},
+ {id:'toiletroll',  name:'Toiletroll 8 rol',       cat:'Huishouden',  prices:{ah:5.49,jumbo:5.29,lidl:3.99,aldi:3.79,plus:4.99}},
+ {id:'appelsap',    name:'Appelsap 1 L',           cat:'Drank',       prices:{ah:2.29,jumbo:2.09,lidl:1.49,aldi:1.39,plus:1.89}},
+ {id:'kruidnoten',  name:'Kruidnoten 200 g',       cat:'Kerst',       prices:{ah:2.99,jumbo:2.79,lidl:1.99,aldi:2.29,plus:2.49}},
+ {id:'speculaas',   name:'Speculaas 250 g',        cat:'Kerst',       prices:{ah:3.49,jumbo:3.29,lidl:2.49,aldi:1.89,plus:2.99}},
+ {id:'komkommer',   name:'Komkommer',              cat:'Groente',     prices:{ah:1.29,jumbo:1.19,lidl:0.89,aldi:0.79,plus:0.99}},
+ {id:'tomaten',     name:'Tomaten 500 g',          cat:'Groente',     prices:{ah:2.49,jumbo:2.29,lidl:1.79,aldi:1.69,plus:1.99}},
+ {id:'aardappelen', name:'Aardappelen 2,5 kg',     cat:'Groente',     prices:{ah:3.49,jumbo:3.29,lidl:2.49,aldi:2.39,plus:2.99}},
+ {id:'pindakaas',   name:'Pindakaas 400 g',        cat:'Banket',      prices:{ah:3.29,jumbo:2.99,lidl:1.99,aldi:1.89,plus:2.69}},
+ {id:'chips',       name:'Chips 200 g',            cat:'Snacks',      prices:{ah:2.29,jumbo:2.19,lidl:1.49,aldi:1.39,plus:1.89}},
+];
+/* deal per product: alleen geldig bij deal.store */
+const DEALS = {
+  kruidnoten:{store:'ah',    type:'3v2',    label:'3 voor 2'},
+  appelsap:  {store:'jumbo', type:'1v1',    label:'1+1 gratis'},
+  gehakt:    {store:'lidl',  type:'3v2',    label:'3 voor 2'},
+  speculaas: {store:'aldi',  type:'1v1',    label:'1+1 gratis'},
+  kaas:      {store:'plus',  type:'1v1',    label:'1+1 gratis'},
+  toiletroll:{store:'plus',  type:'korting',pct:25, label:'25% korting'},
+};
+/* weekfolder-aanbiedingen (voorbeelddata, geïnspireerd op echte week-52-mechanieken) */
+const OFFERS = [
+ {store:'plus',  pid:'kaas',       name:'Belegen 48+ 400 g',        old:3.79, new:3.79, mech:'1v1',    label:'1+1 gratis',  valid:'21–26 dec'},
+ {store:'plus',  pid:null,         name:'Kerstkoekjes 250 g',       old:2.49, new:2.00, mech:'2v',     label:'2 voor 3,99', valid:'21–26 dec'},
+ {store:'plus',  pid:'toiletroll', name:'Toiletroll 8 rol',         old:4.99, new:3.74, mech:'korting',label:'25% korting', valid:'21–26 dec', pct:25},
+ {store:'ah',    pid:'kruidnoten', name:'Kruidnoten 200 g',         old:2.99, new:2.99, mech:'3v2',    label:'3 voor 2',    valid:'21–27 dec'},
+ {store:'ah',    pid:'komkommer',  name:'Komkommer',                old:1.29, new:0.89, mech:'actie',  label:'Actieprijs',  valid:'t/m 26 dec'},
+ {store:'jumbo', pid:'appelsap',   name:'Appelsap 1 L',             old:2.09, new:2.09, mech:'1v1',    label:'1+1 gratis',  valid:'22–28 dec'},
+ {store:'jumbo', pid:'kipfilet',   name:'Kipfilet 500 g',           old:5.99, new:4.99, mech:'actie',  label:'Actieprijs',  valid:'t/m 28 dec'},
+ {store:'lidl',  pid:'gehakt',     name:'Rundergehakt 500 g',       old:4.29, new:4.29, mech:'3v2',    label:'3 voor 2',    valid:'wk 52'},
+ {store:'lidl',  pid:null,         name:'Mandarijnen 1,5 kg',       old:3.29, new:2.49, mech:'actie',  label:'Actieprijs',  valid:'wk 52'},
+ {store:'aldi',  pid:'speculaas',  name:'Speculaas 250 g',          old:1.89, new:1.89, mech:'1v1',    label:'1+1 gratis',  valid:'wk 52'},
+ {store:'aldi',  pid:'eieren',     name:'Eieren 10 stuks',          old:2.59, new:2.29, mech:'actie',  label:'Actieprijs',  valid:'wk 52'},
+];
+
+/* ==================================================================
+   STATE
+================================================================== */
+const DEFAULT_LIST = [
+ {pid:'melk',qty:2},{pid:'eieren',qty:1},{pid:'bananen',qty:1},{pid:'brood',qty:1},
+ {pid:'kaas',qty:1},{pid:'kipfilet',qty:1},{pid:'tomatensaus',qty:2},{pid:'spaghetti',qty:1},
+ {pid:'koffie',qty:1},{pid:'kruidnoten',qty:3},{pid:'appelsap',qty:2},{pid:'toiletroll',qty:1},{pid:'chips',qty:1},{pid:'gehakt',qty:1},
+];
+let state = {
+  list: DEFAULT_LIST.map(x=>({...x})),
+  dealsOn:true, splitOn:false, radius:15,
+  chainsOn:{ah:true,jumbo:true,lidl:true,aldi:true,plus:true},
+  searched:false, listVersion:0, resultVersion:-1,
+  folderFilter:'all',
+};
+try{
+  const saved = JSON.parse(localStorage.getItem('prijsjager-v1')||'null');
+  if(saved && Array.isArray(saved.list)) state = {...state, ...saved, searched:false, resultVersion:-1};
+}catch(e){}
+function save(){ try{ localStorage.setItem('prijsjager-v1', JSON.stringify({
+  list:state.list, dealsOn:state.dealsOn, splitOn:state.splitOn, radius:state.radius, chainsOn:state.chainsOn
+})); }catch(e){} }
+function bumpList(){ state.listVersion++; state.searched=false; state.resultVersion=-1; save(); }
+
+/* ==================================================================
+   HELPERS
+================================================================== */
+const fmt = new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'});
+const money = v => fmt.format(v);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function prodById(id){ return CATALOG.find(p=>p.id===id); }
+function activeChains(){ return Object.keys(CHAINS).filter(k=>state.chainsOn[k]); }
+
+/* prijs die je per stuk betaalt bij een keten, rekening houdend met deal + qty */
+function unitPrice(pid, chain, qty){
+  const p = prodById(pid);
+  if(!p || p.prices[chain]==null) return null;
+  let price = p.prices[chain];
+  const deal = DEALS[pid];
+  let info = {deal:null, applies:false, need:0};
+  if(deal && deal.store===chain && state.dealsOn){
+    info.deal = deal;
+    if(deal.type==='3v2'){ info.need=3; if(qty>=3){ price = price*2/3; info.applies=true; } }
+    else if(deal.type==='1v1'){ info.need=2; if(qty>=2){ price = price/2; info.applies=true; } }
+    else if(deal.type==='korting'){ price = price*(1-deal.pct/100); info.applies=true; }
+  }
+  return {price, regular:p.prices[chain], ...info};
+}
+/* beste optie per product over actieve ketens */
+function bestFor(item){
+  let best=null;
+  for(const c of activeChains()){
+    const u = unitPrice(item.pid, c, item.qty);
+    if(u && (!best || u.price < best.u.price - 1e-9)) best={chain:c, u};
+  }
+  return best;
+}
+/* mandtotaal per keten (qty gewogen, deals alleen als ze gelden) */
+function storeTotals(){
+  const totals = {};
+  for(const c of activeChains()) totals[c]={total:0, count:0};
+  let skipped=0;
+  for(const item of state.list){
+    const p = prodById(item.pid);
+    if(!p){ skipped++; continue; }
+    let has=false;
+    for(const c of activeChains()){
+      const u = unitPrice(item.pid,c,item.qty);
+      if(u){ totals[c].total += u.price*item.qty; totals[c].count++; has=true; }
+    }
+    if(!has) skipped++;
+  }
+  return {totals, skipped};
+}
+
+/* ==================================================================
+   RENDER: LIJST
+================================================================== */
+function renderList(){
+  const wrap = $('#listItems');
+  $('#listCount').textContent = state.list.length ? `· ${state.list.length} product${state.list.length===1?'':'en'}` : '';
+  if(!state.list.length){
+    wrap.innerHTML = `<div class="empty"><b>Nog niets in je mandje</b>Voeg hierboven producten toe, of tik op een suggestie.</div>`;
+  } else {
+    wrap.innerHTML = state.list.map((item,i)=>{
+      const p = prodById(item.pid);
+      const name = p ? p.name : (item.name||'Onbekend product');
+      const cat = p ? p.cat : 'Zelf toegevoegd';
+      const best = p ? bestFor(item) : null;
+      let priceCell;
+      if(!p){ priceCell = `<div class="s">geen data</div>`; }
+      else if(!state.searched){ priceCell = `<div class="s">—</div>`; }
+      else {
+        const dealBadge = (best && best.u.applies && best.u.deal)
+          ? `<span class="badge badge-deal">${best.u.deal.label}</span>` : '';
+        priceCell = `<div class="p price">${money(best?best.u.price:0)}</div>
+          <div class="s">${best?CHAINS[best.chain].name:'—'} ${dealBadge}</div>`;
+      }
+      const breakHtml = (p && state.searched) ? renderBreakdown(item, true) : '';
+      return `<div class="item" data-i="${i}">
+        <div class="item-main">
+          <div class="item-info">
+            <div class="item-name">${esc(name)}</div>
+            <div class="item-meta">${cat}${p?'':' · prototype: geen prijsdata'}${p&&state.searched?' · tik voor alle prijzen':''}</div>
+          </div>
+          <div class="stepper" aria-label="Aantal">
+            <button data-act="dec" data-i="${i}" aria-label="Minder">−</button>
+            <span class="qty">${item.qty}</span>
+            <button data-act="inc" data-i="${i}" aria-label="Meer">+</button>
+          </div>
+          <div class="item-price">${priceCell}</div>
+          <button class="icon-btn" data-act="del" data-i="${i}" aria-label="Verwijderen">✕</button>
+        </div>
+        ${breakHtml}
+      </div>`;
+    }).join('');
+  }
+  $('#ctaCompare').textContent = state.searched
+    ? 'Vernieuw prijscheck'
+    : `Vergelijk prijzen${state.list.length?` (${state.list.length})`:''}`;
+  renderSuggestions();
+}
+function renderBreakdown(item, hidden, id){
+  const rows = activeChains().map(c=>{
+    const u = unitPrice(item.pid,c,item.qty);
+    const ch = CHAINS[c];
+    if(!u) return `<div class="break-row gone"><span class="dot" style="background:${ch.hex}"></span><span class="nm">${ch.name}</span><span class="pr">niet verkrijgbaar</span></div>`;
+    const isBest = bestFor(item) && bestFor(item).chain===c;
+    let note = '';
+    if(u.deal && u.applies) note = ` <span class="badge badge-deal">${u.deal.label} → ${money(u.price)}/st</span>`;
+    else if(u.deal && !u.applies) note = ` <span class="badge badge-warn">${u.deal.label} — vanaf ${u.need} st</span>`;
+    return `<div class="break-row ${isBest?'best':''}">
+      <span class="dot" style="background:${ch.hex}"></span>
+      <span class="nm">${ch.name}</span>
+      <span class="pr">${money(u.price)}${note}</span>
+    </div>`;
+  }).join('');
+  return `<div class="item-break"${id?` id="${id}"`:''}${hidden?' style="display:none"':''}>${rows}</div>`;
+}
+function renderSuggestions(){
+  const inList = new Set(state.list.map(x=>x.pid));
+  const sugg = CATALOG.filter(p=>!inList.has(p.id)).slice(0,6);
+  $('#suggestChips').innerHTML = sugg.map(p=>
+    `<button class="chip" data-add="${p.id}">+ ${esc(p.name)}</button>`).join('');
+  $('#catList').innerHTML = CATALOG.map(p=>`<option value="${esc(p.name)}">`).join('');
+}
+
+/* ==================================================================
+   RENDER: VERGELIJK
+================================================================== */
+function renderCompareIdle(){
+  $('#cmpSub').textContent = `Vergelijk je lijst met ${activeChains().length} winkels binnen ${state.radius} km`;
+  $('#cmpContent').innerHTML = `
+    <div class="card" style="text-align:center;padding:28px 20px">
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px">Klaar om te-jagen</div>
+      <p class="small muted" style="margin-bottom:16px">
+        ${state.list.length} product${state.list.length===1?'':'en'} · ${activeChains().length} ketens ·
+        week 52 (21–26 dec)<br>Nachtscan draaide om 03:12 — prijzen zijn up-to-date.
+      </p>
+      <button class="btn btn-primary" id="startScan">Start prijscheck</button>
+    </div>
+    <p class="small muted" style="text-align:center">Dealprijzen (3 voor 2, 1+1) tellen alleen mee als de qty in je lijst voldoet.</p>`;
+  $('#startScan').onclick = runScan;
+}
+function runScan(){
+  const chains = activeChains();
+  $('#cmpSub').textContent = 'Prijzen ophalen…';
+  $('#cmpContent').innerHTML = `<div class="card"><div class="section-title" style="margin-top:0">Prijzen ophalen…</div>` +
+    chains.map(c=>`<div class="scan-row" data-c="${c}">
+      <span class="dot" style="background:${CHAINS[c].hex}"></span>
+      <span class="nm">${CHAINS[c].name}</span>
+      <span class="st"><span class="spinner"></span></span>
+    </div>`).join('') + `</div>`;
+  chains.forEach((c,i)=>{
+    setTimeout(()=>{
+      const row = document.querySelector(`.scan-row[data-c="${c}"] .st`);
+      if(row) row.innerHTML = `✓ ${CHAINS[c].offers} aanbiedingen`;
+      const r = document.querySelector(`.scan-row[data-c="${c}"]`);
+      if(r) r.classList.add('done');
+      if(i===chains.length-1){
+        setTimeout(()=>{ state.searched=true; state.resultVersion=state.listVersion; renderList(); renderCompare(); }, 350);
+      }
+    }, 420*(i+1));
+  });
+}
+function renderCompare(){
+  if(!state.searched){ renderCompareIdle(); return; }
+  const {totals, skipped} = storeTotals();
+  const itemCount = state.list.filter(x=>prodById(x.pid)).length;
+  const chains = activeChains();
+  /* winnaar: laagste totaal onder ketens met volledige dekking, anders laagste totaal */
+  const full = chains.filter(c=>totals[c].count===itemCount && itemCount>0);
+  const pool = full.length?full:chains;
+  let winner=null;
+  for(const c of pool){ if(!winner || totals[c].total < totals[winner].total) winner=c; }
+  const mostExp = chains.reduce((a,c)=> totals[c].total>totals[a].total?c:a, chains[0]);
+  const saving = winner && mostExp && winner!==mostExp ? totals[mostExp].total-totals[winner].total : 0;
+
+  let html = '';
+  /* summary */
+  html += `<div class="card">
+    <div class="sum-hero">
+      <span class="muted small">Voordeligste mand:</span>
+      <span class="who" style="color:${CHAINS[winner]?CHAINS[winner].hex:'inherit'}">${winner?CHAINS[winner].name:'—'}</span>
+      <span class="big">${winner?money(totals[winner].total):'—'}</span>
+    </div>
+    <div class="sum-sub">${saving>0?`Besparing ${money(saving)} t.o.v. duurste optie (${CHAINS[mostExp].name}).`:'Alle opties vergelijkbaar geprijsd.'}
+      ${skipped?` · ${skipped} product(en) overgeslagen (geen prototype-data)`:''}</div>
+    <div style="margin-top:10px;border-top:1px solid var(--surface-2);padding-top:4px">
+      <div class="switch-row">
+        <div class="lbl">Dealprijzen meerekenen</div>
+        <div class="switch ${state.dealsOn?'on':''}" id="swDeals2" role="switch" aria-checked="${state.dealsOn}" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div class="lbl">Split-mand</div>
+        <div class="switch ${state.splitOn?'on':''}" id="swSplit2" role="switch" aria-checked="${state.splitOn}" tabindex="0"></div>
+      </div>
+    </div>
+  </div>`;
+
+  /* per product */
+  html += `<div class="section-title">Per product</div>`;
+  html += state.list.map(item=>{
+    const p = prodById(item.pid);
+    if(!p) return `<div class="item"><div class="item-main"><div class="item-info">
+      <div class="item-name">${esc(item.name||'?')}</div>
+      <div class="item-meta">geen prototype-data</div></div></div></div>`;
+    const best = bestFor(item);
+    if(!best) return `<div class="item"><div class="item-main"><div class="item-info">
+      <div class="item-name">${esc(p.name)}</div><div class="item-meta">niet verkrijgbaar in gekozen winkels</div></div></div></div>`;
+    const u = best.u;
+    let dealLine='';
+    if(u.deal && u.applies) dealLine=`<span class="badge badge-deal">${u.deal.label} → ${money(u.price)} p.st</span>`;
+    else if(u.deal && !u.applies){
+      dealLine=`<span class="badge badge-warn">${u.deal.label} — geldt vanaf ${u.need} st (lijst: ${item.qty})</span>`;
+      if(u.deal.type==='3v2' && item.qty===2) dealLine+=` <span class="small muted">neem er 3: zelfde prijs, 1 extra</span>`;
+      if(u.deal.type==='1v1' && item.qty===1) dealLine+=` <span class="small muted">2 stuks = ${money(u.regular/2)} p.st</span>`;
+    }
+    return `<div class="item" data-pid="${p.id}">
+      <div class="item-main" style="cursor:pointer" data-toggle="${p.id}">
+        <div class="item-info">
+          <div class="item-name">${esc(p.name)} <span class="muted small">×${item.qty}</span></div>
+          <div class="item-meta">${CHAINS[best.chain].name} · ${STORE_LOCS[best.chain].loc}, ${STORE_LOCS[best.chain].km} km</div>
+        </div>
+        <div style="text-align:right">
+          <div class="price" style="font-size:15px">${money(u.price*item.qty)}</div>
+          <div class="small muted">${money(u.price)} p.st</div>
+        </div>
+        <div style="margin-left:6px">${dealLine}</div>
+      </div>
+      ${renderBreakdown(item, true, 'brk-'+p.id)}
+    </div>`;
+  }).join('');
+
+  /* per winkel / split */
+  if(state.splitOn){
+    html += `<div class="section-title">Split-mand — goedkoopste per product</div>`;
+    const groups = {};
+    let total=0;
+    for(const item of state.list){
+      const p=prodById(item.pid); if(!p) continue;
+      const best=bestFor(item); if(!best) continue;
+      (groups[best.chain]=groups[best.chain]||[]).push(item);
+      total += best.u.price*item.qty;
+    }
+    html += `<div class="card">` + Object.keys(groups).map(c=>{
+      const sub = groups[c].reduce((s,it)=>{const u=unitPrice(it.pid,c,it.qty);return s+u.price*it.qty;},0);
+      return `<div style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px">
+          <span class="dot" style="width:10px;height:10px;border-radius:50%;background:${CHAINS[c].hex};display:inline-block"></span>
+          ${CHAINS[c].name} <span class="muted small" style="font-weight:400">${STORE_LOCS[c].loc}</span>
+          <span style="margin-left:auto" class="price">${money(sub)}</span>
+        </div>
+        ${groups[c].map(it=>{const pr=prodById(it.pid);const u=unitPrice(it.pid,c,it.qty);
+          return `<div class="split-item">· ${esc(pr.name)} ×${it.qty} <span class="muted">(${money(u.price)}/st)</span></div>`;}).join('')}
+      </div>`;
+    }).join('') +
+    `<div class="split-total"><span>Totaal over ${Object.keys(groups).length} winkel${Object.keys(groups).length===1?'':'s'}</span><span class="price">${money(total)}</span></div>
+     <p class="small muted" style="margin-top:8px">${winner&&totals[winner]?`Vs. één winkel (${CHAINS[winner].name}, ${money(totals[winner].total)}): ${total<=totals[winner].total?'besparing '+money(totals[winner].total-total):'geen voordeel — alle ketens staan om de hoek, één winkel is dan makkelijker.'}`:''}</p>
+    </div>`;
+  } else {
+    html += `<div class="section-title">Per winkel</div>`;
+    html += chains.map(c=>{
+      const t=totals[c];
+      const isWin = c===winner && full.length>0;
+      return `<div class="card store-card ${isWin?'winner':''}">
+        <span class="dot" style="background:${CHAINS[c].hex}"></span>
+        <div class="nm"><b>${CHAINS[c].name}</b>
+          <div class="cap">${STORE_LOCS[c].loc} · ${STORE_LOCS[c].km} km</div></div>
+        ${isWin?`<span class="badge badge-save">voordeligste</span>`:''}
+        <div class="tot"><div class="p price">${money(t.total)}</div><div class="cap">${t.count}/${itemCount} producten</div></div>
+      </div>`;
+    }).join('');
+  }
+  $('#cmpSub').textContent = `Week 52 · ${itemCount} producten · ${chains.length} winkels`;
+  $('#cmpContent').innerHTML = html;
+  /* bindings */
+  const b1=$('#swDeals2'), b2=$('#swSplit2');
+  if(b1) b1.onclick=()=>{ state.dealsOn=!state.dealsOn; save(); renderCompare(); syncSettings(); };
+  if(b2) b2.onclick=()=>{ state.splitOn=!state.splitOn; save(); renderCompare(); syncSettings(); };
+  document.querySelectorAll('[data-toggle]').forEach(el=>{
+    el.onclick=()=>{ const brk=document.getElementById('brk-'+el.dataset.toggle);
+      if(brk) brk.style.display = brk.style.display==='none'?'block':'none'; };
+  });
+}
+
+/* ==================================================================
+   RENDER: FOLDER
+================================================================== */
+function renderFolder(){
+  const chips = [{k:'all',l:'Alle'},{k:'ah',l:'AH'},{k:'jumbo',l:'Jumbo'},{k:'lidl',l:'Lidl'},{k:'aldi',l:'Aldi'},{k:'plus',l:'PLUS'}];
+  $('#folderChips').innerHTML = chips.map(c=>{
+    const dot = c.k!=='all'?`<span class="dot" style="background:${CHAINS[c.k].hex}"></span>`:'';
+    return `<button class="chip ${state.folderFilter===c.k?'on':''}" data-f="${c.k}">${dot}${c.l}</button>`;
+  }).join('');
+  const offers = OFFERS.filter(o=>state.folderFilter==='all'||o.store===state.folderFilter);
+  $('#folderList').innerHTML = offers.map(o=>{
+    const ch=CHAINS[o.store];
+    const inList = o.pid && state.list.some(x=>x.pid===o.pid);
+    return `<div class="card offer">
+      <span class="dot" style="background:${ch.hex}"></span>
+      <div class="offer-body">
+        <div class="offer-name">${esc(o.name)}</div>
+        <div class="offer-store">${ch.name} · geldig ${o.valid}</div>
+        <div class="offer-prices">
+          <span class="new price">${money(o.new)}</span>
+          ${o.old>o.new?`<span class="old">${money(o.old)}</span>`:''}
+          <span class="badge ${o.mech==='actie'?'badge-store':'badge-deal'}">${o.label}</span>
+        </div>
+        <div class="offer-foot">
+          ${o.pid?`<button class="btn-mini" data-offer-add="${o.pid}" ${inList?'disabled':''}>${inList?'In je lijst':'+ Toevoegen'}</button>`:''}
+          ${o.mech==='3v2'?`<span class="small muted">= ${money(o.new*2/3)} p.st bij 3</span>`:''}
+          ${o.mech==='1v1'?`<span class="small muted">= ${money(o.new/2)} p.st bij 2</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('') || `<div class="empty"><b>Niets gevonden</b>Geen aanbiedingen voor deze filter.</div>`;
+  document.querySelectorAll('[data-offer-add]').forEach(b=>{
+    b.onclick=()=>{ addToCatalog(b.dataset.offerAdd); };
+  });
+  document.querySelectorAll('#folderChips .chip').forEach(b=>{
+    b.onclick=()=>{ state.folderFilter=b.dataset.f; renderFolder(); };
+  });
+}
+function scanNow(){
+  const feed=$('#scanFeed'); const btn=$('#scanNowBtn');
+  btn.disabled=true;
+  const steps=['Folder ophalen — 5 ketens…','Prijzen & aktiemeschanieken uitlezen…','Matchen met jouw lijst…','Klaar! Prijzen bijgewerkt.'];
+  let i=0; feed.innerHTML='';
+  const t=setInterval(()=>{
+    if(i<steps.length){
+      feed.innerHTML += `<div class="small" style="padding:2px 0;color:var(--ink-2)">${i<3?'⏳':'✓'} ${steps[i]}</div>`;
+      i++;
+    } else {
+      clearInterval(t); btn.disabled=false;
+      const now=new Date();
+      $('#scanMeta').textContent='Laatste scan: '+now.toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · handmatig';
+      toast('Scan voltooid — alles is up-to-date');
+    }
+  },550);
+}
+
+/* ==================================================================
+   RENDER: INSTELLINGEN
+================================================================== */
+function renderSettings(){
+  $('#storeToggles').innerHTML = Object.keys(CHAINS).map(c=>`
+    <div class="set-row">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="width:11px;height:11px;border-radius:50%;background:${CHAINS[c].hex};display:inline-block"></span>
+        <div><div class="lbl">${CHAINS[c].name}</div><div class="cap">${STORE_LOCS[c].loc} · ${STORE_LOCS[c].km} km · ${CHAINS[c].offers} aanbiedingen</div></div>
+      </div>
+      <div class="switch ${state.chainsOn[c]?'on':''}" data-chain="${c}" role="switch" aria-checked="${state.chainsOn[c]}" tabindex="0"></div>
+    </div>`).join('');
+  document.querySelectorAll('[data-chain]').forEach(el=>{
+    el.onclick=()=>{ const c=el.dataset.chain;
+      const onCount=Object.values(state.chainsOn).filter(Boolean).length;
+      if(state.chainsOn[c] && onCount===1){ toast('Minimaal 1 winkel aan'); return; }
+      state.chainsOn[c]=!state.chainsOn[c]; save(); renderSettings();
+      if(state.searched){state.searched=false;} renderList();
+    };
+  });
+  $('#radiusRange').value=state.radius;
+  $('#radiusVal').textContent=state.radius+' km';
+  $('#radiusChip').textContent=state.radius;
+  $('#swDeals').classList.toggle('on',state.dealsOn);
+  $('#swDeals').setAttribute('aria-checked',state.dealsOn);
+  $('#swSplit').classList.toggle('on',state.splitOn);
+  $('#swSplit').setAttribute('aria-checked',state.splitOn);
+}
+function syncSettings(){ renderSettings(); }
+
+/* ==================================================================
+   ACTIES
+================================================================== */
+function addToCatalog(pid){
+  if(state.list.some(x=>x.pid===pid)){ toast('Staat al in je lijst'); return; }
+  const p=prodById(pid); if(!p) return;
+  state.list.push({pid, qty:1}); bumpList(); renderList();
+  toast(`${p.name} toegevoegd`);
+}
+function addCustom(name){
+  name=name.trim(); if(!name) return;
+  const match=CATALOG.find(p=>p.name.toLowerCase()===name.toLowerCase());
+  if(match){ addToCatalog(match.id); $('#addInput').value=''; return; }
+  const known=CATALOG.find(p=>p.name.toLowerCase().includes(name.toLowerCase()));
+  if(known){ addToCatalog(known.id); $('#addInput').value=''; return; }
+  state.list.push({pid:null, name, qty:1}); bumpList(); renderList();
+  $('#addInput').value='';
+  toast('Toegevoegd — in prototype zonder prijsdata');
+}
+let toastTimer=null;
+function toast(msg, actionLabel, actionFn){
+  const sb=$('#snackbar');
+  sb.innerHTML=`<span>${esc(msg)}</span>`+(actionLabel?`<button id="sbAct">${esc(actionLabel)}</button>`:'');
+  sb.classList.add('show');
+  if(actionLabel&&actionFn) $('#sbAct').onclick=()=>{actionFn();hideToast();};
+  clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,2600);
+}
+function hideToast(){ $('#snackbar').classList.remove('show'); }
+
+/* ==================================================================
+   NAVIGATIE & EVENTS
+================================================================== */
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active', el.id==='view-'+v));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('on', el.dataset.view===v));
+  if(v==='vergelijk'){ state.searched?renderCompare():renderCompareIdle(); }
+  if(v==='folder') renderFolder();
+  if(v==='instellingen') renderSettings();
+}
+document.querySelectorAll('.nav-btn').forEach(b=>{ b.onclick=()=>showView(b.dataset.view); });
+
+$('#addBtn').onclick=()=>addCustom($('#addInput').value);
+$('#addInput').addEventListener('keydown',e=>{ if(e.key==='Enter') addCustom($('#addInput').value); });
+$('#ctaCompare').onclick=()=>{ showView('vergelijk'); if(state.searched) runScan(); else renderCompareIdle(); };
+$('#scanNowBtn').onclick=scanNow;
+$('#suggestChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-add]'); if(b) addToCatalog(b.dataset.add);
+});
+$('#listItems').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-act]');
+  if(!btn){
+    const main=e.target.closest('.item-main');
+    if(main){ const brk=main.parentElement.querySelector('.item-break');
+      if(brk) brk.style.display = brk.style.display==='none'?'block':'none'; }
+    return;
+  }
+  const i=+btn.dataset.i, act=btn.dataset.act;
+  if(act==='inc'){ state.list[i].qty++; }
+  else if(act==='dec'){ if(state.list[i].qty>1) state.list[i].qty--; else { state.list.splice(i,1); bumpList(); renderList(); return; } }
+  else if(act==='del'){ state.list.splice(i,1); }
+  bumpList(); renderList();
+});
+$('#radiusRange').addEventListener('input',e=>{
+  state.radius=+e.target.value; $('#radiusVal').textContent=state.radius+' km';
+  $('#radiusChip').textContent=state.radius; save();
+});
+$('#swDeals').onclick=()=>{ state.dealsOn=!state.dealsOn; save(); syncSettings(); if(state.searched)renderCompare(); };
+$('#swSplit').onclick=()=>{ state.splitOn=!state.splitOn; save(); syncSettings(); if(state.searched)renderCompare(); };
+/* statusbar klok */
+(function(){ const d=new Date(); $('#sbTime').textContent=
+  d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}); })();
+
+/* init */
+renderList();
+renderSettings();
+</script>
+<script>
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js')); }
+</script>
+</body>
+</html>
