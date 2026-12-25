@@ -13,3 +13,18 @@ Wekelijkse folder-scan, 3-voor-2/1+1-rekenregels, en groeperen/splitsen per wink
 
 ## App-naam
 Aanbeveling: **Prijsjager**. Alternatieven in het research-document (§7).
+
+## Live testen (echte locatie + aanbiedingen)
+1. Start de testserver: `python3 server.py` (poort 8090) → open **http://localhost:8090**.
+   - Waarom een server? De app roept API's aan die geen CORS-headers sturen; `server.py` is de
+     same-origin proxy. Op `file://` blokkeert de browser ook de locatietoegang.
+2. Instellingen → **📍 Mijn locatie** → geef toegang. De app zoekt dan je plaatsnaam (Nominatim)
+   en alle winkels van de 5 ketens binnen je straal op (OpenStreetMap/Overpass, met fallback).
+   Vergelijking en winkelkaarten gebruiken dan je echte dichtstbijzijnde vestigingen + afstanden.
+3. Folder → **⚡ Live** haalt de actuele top-aanbiedingen per keten op van prijsprofeet.nl
+   (gratis laag: alleen actieve aanbiedingen; geen volledige schapprijzen — daar is een betaalde
+   tier of self-hosted nl-supermarkt-mcp voor).
+4. Telefoon: `python3 server.py` draait op 0.0.0.0; telefoon moet in hetzelfde wifi-netwerk.
+   **Let op:** de locatieprompt vereist HTTPS — via LAN-http (`http://<ip>:8090`) werkt de app
+   wél (live folder, UI) maar niet de locatieknop. Voor locatie op de telefoon is een HTTPS-tunnel nodig.
+5. Bronvermelding: aanbiedingen/prijzen via prijsprofeet.nl · winkels/locaties © OpenStreetMap.

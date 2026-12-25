@@ -75,6 +75,7 @@ In het prototype geïmplementeerd (`unitPrice()` + badges):
 - Schermen: **Lijst** (toevoegen, suggesties, qty, verwijder, per-product prijssplitsing), **Prijzen** (scan-simulatie → summary, per product met deals, per winkel óf split-mand), **Folder** (scanstatus, filter per keten, uit een aanbieding → lijst), **Meer** (straal 15 km, winkel-toggles, deal/split-switches).
 - Alle data is voorbeelddata (week 52, mechanics ingespireerd op echte aanbiedingen). State in localStorage.
 - Geverifieerd: geopend in browser, alle schermen + interacties werken, geen console-errors.
+- Sinds 25 dec: **locatielaag + live data**. `server.py` is een same-origin proxy (PrijsProfeet stuurt geen CORS-headers) die ook de vereiste User-Agent toevoegt. Met de knop "📍 Mijn locatie" (vereist localhost/HTTPS — op `file://` blokkeert de browser) zoekt de app je plaatsnaam (Nominatim) en alle winkels van de 5 ketens binnen de straal (Overpass, met Nominatim-fallback); vergelijking en winkelkaarten gebruiken dan echte vestigingen + afstanden. De Folder-tab heeft een "⚡ Live"-knop: actuele top-aanbiedingen per keten via PrijsProfeet (gratis laag = alleen actieve aanbiedingen). Getest met gesimuleerde GPS op Tegelen: "5931 TJ Tegelen", 44 winkels binnen 15 km, 15 live deals. Let op: prijzen van deze 5 ketens zijn landelijk — locatie verandert dus de winkellijst/afstanden, niet de prijzen; volledige schapprijzen vereisen de betaalde `shelf-prices`-tier of self-hosted nl-supermarkt-mcp.
 
 ## 7. App-naam
 

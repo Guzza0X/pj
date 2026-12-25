@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prijsjager — prototype</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- Volledig self-contained: geen externe requests. Roboto wordt lokaal gebruikt indien beschikbaar, anders system font. -->
 <style>
 /* ------------------------------------------------------------------
    Prijsjager — mobile prototype
@@ -361,7 +360,7 @@ input[type=range]{width:150px;accent-color:var(--primary)}
               <div style="font-size:14px;font-weight:700" id="scanTitle">Scanstatus: 5/5 ketens</div>
               <div class="small muted" id="scanMeta">Laatste scan: 23 dec, 03:12 · nachtroutine</div>
             </div>
-            <button class="btn-mini" id="scanNowBtn">Scan nu</button>
+            <div style="display:flex;gap:8px"><button class="btn-mini" id="scanNowBtn">Scan nu</button><button class="btn-mini" id="liveBtn">⚡ Live</button></div>
           </div>
           <div id="scanFeed" style="margin-top:8px"></div>
         </div>
@@ -389,8 +388,11 @@ input[type=range]{width:150px;accent-color:var(--primary)}
         <div class="section-title">Locatie</div>
         <div class="card">
           <div class="set-row">
-            <div><div class="lbl">Thuis</div><div class="cap">Tegelen (vast in prototype)</div></div>
-            <span class="badge badge-store">5913 XX</span>
+            <div><div class="lbl">Locatie</div><div class="cap" id="locCap">Tegelen — standaard (prototype)</div></div>
+            <button class="btn-mini" id="locBtn">📍 Mijn locatie</button>
+          </div>
+          <div class="set-row" style="border-bottom:none">
+            <div class="small muted" id="locStatus" style="line-height:1.45">Standaardlocatie: Tegelen. Voor je eigen locatie moet deze app via een server openen (python3 server.py → http://localhost:8090): op file:// — en op je telefoon via gewoon LAN-http — blokkeert de browser locatietoegang.</div>
           </div>
           <div class="set-row">
             <div><div class="lbl">Straal</div><div class="cap">Winkels binnen deze straal meenemen</div></div>
@@ -544,7 +546,7 @@ const money = v => fmt.format(v);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function prodById(id){ return CATALOG.find(p=>p.id===id); }
-function activeChains(){ return Object.keys(CHAINS).filter(k=>state.chainsOn[k]); }
+function activeChains(){ return Object.keys(CHAINS).filter(k=>state.chainsOn[k] && (!geo.active || !geo.byChain || geo.byChain[k])); }
 
 /* prijs die je per stuk betaalt bij een keten, rekening houdend met deal + qty */
 function unitPrice(pid, chain, qty){
@@ -755,7 +757,7 @@ function renderCompare(){
       <div class="item-main" style="cursor:pointer" data-toggle="${p.id}">
         <div class="item-info">
           <div class="item-name">${esc(p.name)} <span class="muted small">×${item.qty}</span></div>
-          <div class="item-meta">${CHAINS[best.chain].name} · ${STORE_LOCS[best.chain].loc}, ${STORE_LOCS[best.chain].km} km</div>
+          <div class="item-meta">${CHAINS[best.chain].name} · ${storeInfo(best.chain).loc}, ${storeInfo(best.chain).km} km</div>
         </div>
         <div style="text-align:right">
           <div class="price" style="font-size:15px">${money(u.price*item.qty)}</div>
@@ -801,7 +803,7 @@ function renderCompare(){
       return `<div class="card store-card ${isWin?'winner':''}">
         <span class="dot" style="background:${CHAINS[c].hex}"></span>
         <div class="nm"><b>${CHAINS[c].name}</b>
-          <div class="cap">${STORE_LOCS[c].loc} · ${STORE_LOCS[c].km} km</div></div>
+          <div class="cap">${storeInfo(c).loc} · ${storeInfo(c).km} km</div></div>
         ${isWin?`<span class="badge badge-save">voordeligste</span>`:''}
         <div class="tot"><div class="p price">${money(t.total)}</div><div class="cap">${t.count}/${itemCount} producten</div></div>
       </div>`;
@@ -829,7 +831,10 @@ function renderFolder(){
     return `<button class="chip ${state.folderFilter===c.k?'on':''}" data-f="${c.k}">${dot}${c.l}</button>`;
   }).join('');
   const offers = OFFERS.filter(o=>state.folderFilter==='all'||o.store===state.folderFilter);
-  $('#folderList').innerHTML = offers.map(o=>{
+  let live = '';
+  if(liveState.html) live = liveState.html;
+  else if(liveState.error) live = `<div class="card" style="border-style:dashed"><div class="small" style="color:var(--err)">⚡ Live ophalen mislukt: ${esc(liveState.error)}</div><div class="small muted" style="margin-top:4px">Controleer of server.py draait (zie README).</div></div>`;
+  $('#folderList').innerHTML = live + `<div class="section-title">Voorbeelddata</div>` + offers.map(o=>{
     const ch=CHAINS[o.store];
     const inList = o.pid && state.list.some(x=>x.pid===o.pid);
     return `<div class="card offer">
@@ -883,7 +888,7 @@ function renderSettings(){
     <div class="set-row">
       <div style="display:flex;align-items:center;gap:10px">
         <span style="width:11px;height:11px;border-radius:50%;background:${CHAINS[c].hex};display:inline-block"></span>
-        <div><div class="lbl">${CHAINS[c].name}</div><div class="cap">${STORE_LOCS[c].loc} · ${STORE_LOCS[c].km} km · ${CHAINS[c].offers} aanbiedingen</div></div>
+        <div><div class="lbl">${CHAINS[c].name}</div><div class="cap">${capFor(c)} · ${CHAINS[c].offers} aanbiedingen</div></div>
       </div>
       <div class="switch ${state.chainsOn[c]?'on':''}" data-chain="${c}" role="switch" aria-checked="${state.chainsOn[c]}" tabindex="0"></div>
     </div>`).join('');
@@ -935,6 +940,137 @@ function toast(msg, actionLabel, actionFn){
 function hideToast(){ $('#snackbar').classList.remove('show'); }
 
 /* ==================================================================
+   LOCATIE (eersteecht) & LIVE-AANBIEDINGEN
+   Vereist server.py (proxy): de API's sturen geen CORS-headers.
+================================================================== */
+const geo = {active:false, lat:null, lon:null, label:'Tegelen — standaard (prototype)', byChain:null, busy:false};
+let liveState = {html:'', error:''};
+
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371000, toR=Math.PI/180;
+  const dLat=(lat2-lat1)*toR, dLon=(lon2-lon1)*toR;
+  const a=Math.sin(dLat/2)**2 + Math.cos(lat1*toR)*Math.cos(lat2*toR)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function chainFromTags(tags){
+  const b=((tags.brand||'')+' '+(tags.name||'')).toLowerCase();
+  if(b.includes('albert heijn')) return 'ah';
+  if(b.includes('jumbo')) return 'jumbo';
+  if(b.includes('lidl')) return 'lidl';
+  if(b.includes('aldi')) return 'aldi';
+  if(b.includes('plus')) return 'plus';
+  return null;
+}
+function storeInfo(c){
+  const g = geo.active && geo.byChain && geo.byChain[c];
+  if(g) return {loc: g.town||g.name||CHAINS[c].name, km: g.km};
+  return STORE_LOCS[c];
+}
+function capFor(c){
+  const g = geo.active && geo.byChain && geo.byChain[c];
+  if(g) return `${g.town?g.town+' · ':''}${g.km} km · dichtstbijzijnd`;
+  if(geo.active) return `buiten ${state.radius} km — niet meegerekend`;
+  return `${STORE_LOCS[c].loc} · ${STORE_LOCS[c].km} km`;
+}
+function updateLocUI(){
+  const cap=$('#locCap'), st=$('#locStatus'), btn=$('#locBtn');
+  if(!cap||!st||!btn) return;
+  cap.textContent = geo.label;
+  btn.disabled = geo.busy;
+  if(geo.busy){ st.textContent='Locatie + winkels opzoeken…'; st.style.color='var(--muted)'; }
+  else if(geo.error){ st.textContent=geo.error; st.style.color='var(--err)'; }
+  else if(geo.active){
+    const n=geo.byChain?Object.keys(geo.byChain).length:0;
+    st.textContent=`${n} van de 5 ketens binnen ${state.radius} km · bron: OpenStreetMap (${geo.lat.toFixed(3)}, ${geo.lon.toFixed(3)})`;
+    st.style.color='var(--save)';
+  }
+  renderSettings(); renderList(); if(state.searched) renderCompare();
+}
+function useMyLocation(){
+  if(!('geolocation' in navigator)){ geo.error='Deze browser heeft geen locatiesteun.'; updateLocUI(); return; }
+  if(!window.isSecureContext){
+    geo.error='Locatie vereist een veilige context: open via http://localhost:<poort> of https. Op file:// — en op je telefoon via gewoon LAN-http — blokkeert de browser dit.';
+    updateLocUI(); return;
+  }
+  geo.busy=true; geo.error=''; updateLocUI();
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    geo.lat=pos.coords.latitude; geo.lon=pos.coords.longitude; geo.active=true;
+    try{
+      const r=await fetch(`/osm/reverse?lat=${geo.lat}&lon=${geo.lon}`).then(x=>x.json());
+      const a=r.address||{}; const town=a.city||a.town||a.village||a.municipality||'';
+      geo.label=(a.postcode?a.postcode+' ':'')+(town||`${geo.lat.toFixed(3)}, ${geo.lon.toFixed(3)}`);
+    }catch(e){ geo.label=`${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)}`; }
+    await fetchNearbyStores();
+    geo.busy=false; updateLocUI();
+  }, err=>{
+    geo.busy=false;
+    geo.error = err.code===1 ? 'Locatie geweigerd — geef toegang in de browserprompt (reset via het slot-icoon in de adresbalk).'
+      : err.code===2 ? 'Locatie niet beschikbaar (geen GPS/WiFi-signaal).'
+      : 'Locatie-opzoeken duurde te lang — probeer het opnieuw.';
+    updateLocUI();
+  }, {timeout:10000, maximumAge:60000});
+}
+async function fetchNearbyStores(){
+  const r=state.radius*1000;
+  const q=`[out:json][timeout:25];(nwr["shop"="supermarket"]["brand"~"^(Albert Heijn|Jumbo|Lidl|Aldi|PLUS)$",i](around:${r},${geo.lat},${geo.lon});nwr["shop"="supermarket"]["name"~"^(Albert Heijn|Jumbo|Lidl|Aldi|PLUS)",i](around:${r},${geo.lat},${geo.lon}););out center 80;`;
+  try{
+    const data=await fetch(`/osm/overpass?data=${encodeURIComponent(q)}&r=${r}&lat=${geo.lat}&lon=${geo.lon}`).then(x=>{
+      if(!x.ok) throw new Error('HTTP '+x.status); return x.json();});
+    const byChain={};
+    for(const el of (data.elements||[])){
+      const c=chainFromTags(el.tags||{}); if(!c) continue;
+      const lat=el.lat ?? (el.center&&el.center.lat), lon=el.lon ?? (el.center&&el.center.lon);
+      if(lat==null||lon==null) continue;
+      const km=haversine(geo.lat,geo.lon,lat,lon)/1000;
+      const t=el.tags||{};
+      const town=t['addr:city']||t['addr:town']||t['addr:village']||t['addr:suburb']||'';
+      if(!byChain[c] || km<byChain[c].km) byChain[c]={name:t.name||CHAINS[c].name, town, km:Math.round(km*10)/10, lat, lon};
+    }
+    geo.byChain=byChain;
+    if(Object.keys(byChain).length===0) geo.error=`Geen van de 5 ketens binnen ${state.radius} km — standaardlijst aangehouden.`;
+  }catch(e){
+    geo.byChain=null;
+    geo.error=`Winkelzoeken mislukt (${e.message}) — standaardlocatie Tegelen aangehouden. Draait server.py?`;
+  }
+}
+function promoLabel(it){
+  const p=it.representative_product||{};
+  if(p.promotion_type==='one_plus_one') return '1+1';
+  if(p.promotion_type==='percentage' && it.savings_percentage) return Math.round(it.savings_percentage)+'% korting';
+  return (p.promotional_keywords||[])[0] || 'actie';
+}
+async function fetchLiveOffers(){
+  const btn=$('#liveBtn'); if(!btn||btn.disabled) return;
+  btn.disabled=true; $('#scanMeta').textContent='Live aanbiedingen ophalen…';
+  try{
+    const chains=['ah','jumbo','lidl','aldi','plus'];
+    const SLUG={ah:'albert_heijn',jumbo:'jumbo',lidl:'lidl',aldi:'aldi',plus:'plus'};
+    const res=await Promise.all(chains.map(c=>fetch(`/pp/deals/top?retailer=${SLUG[c]}&current_only=true`).then(r=>r.ok?r.json():null).catch(()=>null)));
+    let html='', count=0;
+    chains.forEach((c,i)=>{
+      const items=(res[i]&&res[i].top_by_percentage)||[];
+      if(!items.length) return;
+      html+=`<div class="card"><div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:10px;height:10px;border-radius:50%;background:${CHAINS[c].hex};display:inline-block"></span>${CHAINS[c].name}<span class="badge badge-save" style="margin-left:auto">LIVE</span></div>`;
+      html+=items.slice(0,3).map(it=>{
+        const p=it.representative_product||{};
+        const vu=(p.valid_until||'').slice(8,10)+'-'+(p.valid_until||'').slice(5,7);
+        count++;
+        return `<div class="break-row"><span class="nm" style="font-size:13px">${esc(p.name||'?')} <span class="muted small">${esc(p.brand||'')}</span></span><span class="pr" style="text-align:right">${money(p.price||0)} <span class="muted small" style="text-decoration:line-through;font-weight:400">${money(p.original_price||0)}</span><br><span class="badge badge-deal">${esc(promoLabel(it))}</span> <span class="muted small">t/m ${vu}</span></span></div>`;
+      }).join('');
+      html+=`</div>`;
+    });
+    const now=new Date();
+    liveState={html:`<div class="section-title">⚡ Live · opgehaald ${now.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})} · prijsprofeet.nl (alleen actieve aanbiedingen)</div>`+html, error:''};
+    $('#scanMeta').textContent=`Live: ${count} top-deals · opgehaald ${now.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`;
+    renderFolder();
+  }catch(e){
+    liveState={html:'', error:e.message||'netwerkfout'};
+    $('#scanMeta').textContent='Live mislukt';
+    renderFolder();
+  }finally{ btn.disabled=false; }
+}
+
+/* ==================================================================
    NAVIGATIE & EVENTS
 ================================================================== */
 function showView(v){
@@ -950,6 +1086,8 @@ $('#addBtn').onclick=()=>addCustom($('#addInput').value);
 $('#addInput').addEventListener('keydown',e=>{ if(e.key==='Enter') addCustom($('#addInput').value); });
 $('#ctaCompare').onclick=()=>{ showView('vergelijk'); if(state.searched) runScan(); else renderCompareIdle(); };
 $('#scanNowBtn').onclick=scanNow;
+$('#locBtn').onclick=useMyLocation;
+$('#liveBtn').onclick=fetchLiveOffers;
 $('#suggestChips').addEventListener('click',e=>{
   const b=e.target.closest('[data-add]'); if(b) addToCatalog(b.dataset.add);
 });
@@ -970,6 +1108,7 @@ $('#listItems').addEventListener('click',e=>{
 $('#radiusRange').addEventListener('input',e=>{
   state.radius=+e.target.value; $('#radiusVal').textContent=state.radius+' km';
   $('#radiusChip').textContent=state.radius; save();
+  if(geo.active){ clearTimeout(window.__rT); window.__rT=setTimeout(()=>{ geo.busy=true; updateLocUI(); fetchNearbyStores().then(()=>{geo.busy=false; updateLocUI();}); },700); }
 });
 $('#swDeals').onclick=()=>{ state.dealsOn=!state.dealsOn; save(); syncSettings(); if(state.searched)renderCompare(); };
 $('#swSplit').onclick=()=>{ state.splitOn=!state.splitOn; save(); syncSettings(); if(state.searched)renderCompare(); };
