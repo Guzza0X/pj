@@ -318,7 +318,7 @@ input[type=range]{width:150px;accent-color:var(--primary)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
           Tegelen · <span id="radiusChip">15</span> km
         </span>
-        <span class="sub">Week 52 · 21–26 dec · prijzen: voorbeelddata</span>
+        <span class="sub" id="dataSub">Week 52 · 21–26 dec · prijzen: voorbeelddata</span>
       </div>
       <div class="viewscroll">
         <div class="addrow">
@@ -332,7 +332,7 @@ input[type=range]{width:150px;accent-color:var(--primary)}
         <div class="cta-wrap">
           <button class="btn btn-primary btn-block" id="ctaCompare">Vergelijk prijzen</button>
         </div>
-        <p class="small muted" style="text-align:center;margin-top:10px">
+        <p class="small muted" id="protoNote" style="text-align:center;margin-top:10px">
           Prototype — alle prijzen en aanbiedingen zijn voorbeelddata.
         </p>
       </div>
@@ -404,6 +404,13 @@ input[type=range]{width:150px;accent-color:var(--primary)}
         </div>
         <div class="section-title">Winkels</div>
         <div class="card" id="storeToggles"></div>
+        <div class="section-title">Data</div>
+        <div class="card">
+          <div class="set-row" style="border-bottom:none">
+            <div><div class="lbl">Data-modus</div><div class="cap" id="dataCap">Je ziet echte actuele aanbiedingen</div></div>
+            <button class="btn-mini" id="dataModeBtn">Voorbeelddata</button>
+          </div>
+        </div>
         <div class="section-title">Weergave &amp; rekenregels</div>
         <div class="card">
           <div class="switch-row">
@@ -418,9 +425,10 @@ input[type=range]{width:150px;accent-color:var(--primary)}
         <div class="card" style="background:var(--surface-2);border-style:dashed">
           <div style="font-size:13px;font-weight:700;margin-bottom:4px">Over dit prototype</div>
           <p class="small" style="color:var(--ink-2)">
-            Klikbare app-proto (mobile first, Material Design 3). Alle prijzen, aanbiedingen en
-            winkellocaties zijn voorbeelddata. In v2: echte data via een supermarkt-API
-            (zie research-document in deze map).
+            Klikbare app-proto (mobile first, Material Design 3). Standaard zie je <b>echte actuele
+            aanbiedingen</b> via de gratis dealfeed van PrijsProfeet (prijsprofeet.nl); onder
+            "Meer → Data" wissel je naar voorbeelddata (week 52). Basisprijzen zonder actie zitten
+            in de betaalde laag — zie ook het research-document in deze map.
           </p>
         </div>
       </div>
@@ -449,9 +457,10 @@ input[type=range]{width:150px;accent-color:var(--primary)}
 
   <div id="snackbar" role="status"></div>
 </div>
-<p class="stage-note">Prijsjager · klikbaar prototype — werkend in deze browser; smaller venster = mobielweergave. Prijzen zijn voorbeelddata.</p>
+<p class="stage-note">Prijsjager · klikbaar prototype — werkend in deze browser; smaller venster = mobielweergave. Data: echte actuele aanbiedingen (PrijsProfeet) of voorbeelddata — wissel onder Meer.</p>
 </div>
 
+<script src="realdata.js"></script>
 <script>
 /* ==================================================================
    DATA (prototype — voorbeelddata, week 52, decor 2026)
@@ -512,7 +521,177 @@ const OFFERS = [
  {store:'lidl',  pid:null,         name:'Mandarijnen 1,5 kg',       old:3.29, new:2.49, mech:'actie',  label:'Actieprijs',  valid:'wk 52'},
  {store:'aldi',  pid:'speculaas',  name:'Speculaas 250 g',          old:1.89, new:1.89, mech:'1v1',    label:'1+1 gratis',  valid:'wk 52'},
  {store:'aldi',  pid:'eieren',     name:'Eieren 10 stuks',          old:2.59, new:2.29, mech:'actie',  label:'Actieprijs',  valid:'wk 52'},
-];
+ ];
+
+ /* ==================================================================
+  ECHTE DATA — PrijsProfeet (gratis laag: alleen actuele aanbiedingen)
+  Snapshot: realdata.js (gegenereerd met make_realdata.py; peildatum
+  zit erin). Live verversing als server.py draait (proxy /pp/*),
+  anders het snapshot. Attributie verplicht: prijsprofeet.nl.
+ ================================================================== */
+ const REAL = window.PJ_REALDATA || {search:{},folder:{},generated:null};
+ let realLive = null;                        /* live opgehaalde set (overschrijft snapshot) */
+ const RETAILER2CHAIN = {albert_heijn:'ah', jumbo:'jumbo', lidl:'lidl', aldi:'aldi', plus:'plus'};
+ /* Catalogus-item -> toegestane unified_category (PrijsProfeet-taxonomie),
+  zodat 'melk' geen zonnemelk (huidverzorging) of Tony's-reep (snoep) toont. */
+ const CAT_REAL = {
+ melk:['zuivel-eieren'], eieren:['zuivel-eieren'],
+ bananen:['groente-fruit'], brood:['brood-bakkerij'],
+ kaas:['kaas','zuivel-eieren'], haloumi:['kaas','zuivel-eieren'],
+ kipfilet:['vlees'], gehakt:['vlees'],
+ spaghetti:['pasta-rijst-wereldkeuken'],
+ tomatensaus:['soepen-conserven-sauzen','pasta-rijst-wereldkeuken'],
+ koffie:['koffie-thee'], toiletroll:['huishouden','nonfood','verpakking'],
+ appelsap:['frisdrank','drank'],
+ kruidnoten:['snoep-koek-chips'], speculaas:['snoep-koek-chips','brood-bakkerij'],
+ komkommer:['groente-fruit'], tomaten:['groente-fruit'], aardappelen:['groente-fruit'],
+ pindakaas:['ontbijt'], chips:['snoep-koek-chips'],
+ };
+ const SEARCH_TERMS = {melk:'melk',eieren:'eieren',bananen:'bananen',brood:'brood',kaas:'kaas',haloumi:'haloumi',kipfilet:'kipfilet',gehakt:'gehakt',spaghetti:'spaghetti',tomatensaus:'tomatensaus',koffie:'koffie',toiletroll:'toiletrollen',appelsap:'appelsap',kruidnoten:'kruidnoten',speculaas:'speculaas',komkommer:'komkommer',tomaten:'tomaten',aardappelen:'aardappelen',pindakaas:'pindakaas',chips:'chips'};
+ const STOP_TOKENS = new Set(['stuks','stk','stuk','gram','pak','pakket','blik','doos','verpakking','inhalt','netto','bonus','extra','groot','klein','verse','diepvries','el']);
+ function realTokens(s){
+ return String(s||'').toLowerCase()
+   .replace(/([^a-z0-9à-ÿ])+/g,' ')
+   .replace(/([a-zà-ÿ])([0-9])/g,'$1 $2')
+   .replace(/([0-9])([a-zà-ÿ])/g,'$1 $2')
+   .split(/\s+/).filter(w=>w.length>=3 && !STOP_TOKENS.has(w));
+ }
+ function peilLabel(){
+ if(!REAL.generated) return 'onbekend';
+ const d=new Date(REAL.generated);
+ return d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})+' '+d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+ }
+ /* Actuele deals voor een lijst-item (catalogus of vrije tekst). */
+ function realDealsFor(item){
+ const src=(realLive&&realLive.search)?realLive.search:REAL.search;
+ let pool=[];
+ if(item.pid && src[item.pid]) pool=src[item.pid].slice();
+ else{
+   for(const k in src) pool=pool.concat(src[k]);
+   const fsrc=(realLive&&realLive.folder)?realLive.folder:REAL.folder;
+   for(const k in fsrc) pool=pool.concat(fsrc[k]);
+ }
+ const cats=item.pid?CAT_REAL[item.pid]:null;
+ const p=item.pid?prodById(item.pid):null;
+ const it=realTokens(p?p.name:item.name);
+ if(!it.length) return [];
+ const out=[]; const seen=new Set();
+ for(const d of pool){
+   const chain=RETAILER2CHAIN[d.retailer];
+   if(!chain||!state.chainsOn[chain]) continue;
+   if(cats){ if(!d.uc||cats.indexOf(d.uc)===-1) continue; }
+   const dt=new Set(realTokens((d.name||'')+' '+(d.brand||'')));
+   const hit=it.filter(w=>dt.has(w)).length;
+   if(hit/it.length<0.5) continue;
+   const key=d.retailer+'|'+(d.ean||d.name);
+   if(seen.has(key)) continue; seen.add(key);
+   out.push({d,score:hit/it.length});
+ }
+ out.sort((a,b)=>b.score-a.score||(b.d.spct||0)-(a.d.spct||0)||(a.d.price||9e9)-(b.d.price||9e9));
+ return out.slice(0,8).map(x=>x.d);
+ }
+ function realFolderDeals(){
+ const src=(realLive&&realLive.folder)?realLive.folder:REAL.folder;
+ const out=[];
+ for(const ret in src){
+   const chain=RETAILER2CHAIN[ret];
+   if(!chain||!state.chainsOn[chain]) continue;
+   for(const d of src[ret]) out.push(d);
+ }
+ out.sort((a,b)=>(b.spct||0)-(a.spct||0)||(a.price||9e9)-(b.price||9e9));
+ return out;
+ }
+ function realPromoLabel(d){
+ if(d.kw&&d.kw.length) return d.kw[0];
+ const t=d.ptype;
+ if(t==='one_plus_one') return '1+1';
+ if(t==='percentage') return d.spct?Math.round(d.spct)+'% korting':'Korting';
+ if(t==='multi_buy') return d.mbq?`${d.mbq} voor ${money(d.mbp)}`:'Multi-buy';
+ if(t==='low_price') return 'Lage prijs';
+ return 'Actie';
+ }
+ function validLabel(d){
+ if(!d.vfrom) return 'geldigheid onbekend';
+ const f=d.vfrom.slice(8,10)+'-'+d.vfrom.slice(5,7);
+ const u=d.vuntil?d.vuntil.slice(8,10)+'-'+d.vuntil.slice(5,7):'';
+ return u?`geldig ${f} t/m ${u}`:`geldig vanaf ${f}`;
+ }
+ /* Match een echte deal met een catalogus-product (voor "+ Toevoegen"). */
+ function catalogMatchForDeal(d){
+ const dt=new Set(realTokens((d.name||'')+' '+(d.brand||'')));
+ let best=null;
+ for(const p of CATALOG){
+   const it=realTokens(p.name); if(!it.length) continue;
+   const hit=it.filter(w=>dt.has(w)).length;
+   const score=hit/it.length;
+   if(score>=0.6&&(!best||score>best.score)) best={pid:p.id,score};
+ }
+ return best?best.pid:null;
+ }
+ /* Live verversen via server.py-proxy (alleen als die draait; max ~9s). */
+ async function refreshRealLive(){
+ if(location.protocol!=='http:'&&location.protocol!=='https:') return false;
+ const ctl=new AbortController();
+ const to=setTimeout(()=>ctl.abort(),9000);
+ try{
+   const probe=await fetch('/pp/retailers',{signal:ctl.signal});
+   if(!probe.ok) return false;
+   const search={}, folder={};
+   for(const ret of ['albert_heijn','jumbo','lidl','aldi','plus']){
+     const r=await fetch('/pp/deals/top?retailer='+ret+'&current_only=true',{signal:ctl.signal});
+     if(!r.ok) throw new Error('deals/top '+ret);
+     const j=await r.json(); const seen=new Set(); const arr=[];
+     for(const key of ['top_by_percentage','top_by_amount']){
+       for(const w of (j[key]||[])){
+         const p=w.representative_product; if(!p) continue;
+         const k=p.product_id||p.name; if(seen.has(k)) continue; seen.add(k);
+         arr.push({name:p.name,brand:p.brand,ean:p.ean,price:p.price,orig:p.original_price,
+           qty:p.quantity,unit:p.unit,uprice:p.unit_price,ptype:p.promotion_type,
+           kw:p.promotional_keywords||[],spct:w.savings_percentage!=null?w.savings_percentage:p.savings_percentage,
+           samt:p.savings_amount,mbq:p.multi_buy_quantity,mbp:p.multi_buy_price,
+           vfrom:p.valid_from,vuntil:p.valid_until,loy:p.loyalty_price,lprog:p.loyalty_program,
+           url:p.product_url,retailer:ret,uc:p.unified_category});
+       }
+     }
+     arr.sort((a,b)=>(b.spct||0)-(a.spct||0));
+     folder[ret]=arr.slice(0,12);
+   }
+   for(const item of state.list){
+     const term=item.pid?(SEARCH_TERMS[item.pid]||null):((item.name||'').trim().split(/\s+/)[0]||null);
+     if(!term) continue;
+     const r=await fetch('/pp/search?q='+encodeURIComponent(term)+'&page_size=20',{signal:ctl.signal});
+     if(!r.ok) continue;
+     const j=await r.json();
+     const keep=(j.results||[]).filter(x=>RETAILER2CHAIN[x.retailer]).slice(0,10);
+     search[item.pid||('custom:'+term)]=keep.map(x=>({name:x.name,brand:x.brand,ean:x.ean,price:x.price,
+       orig:x.original_price,qty:x.quantity,unit:x.unit,uprice:x.unit_price,ptype:x.promotion_type,
+       kw:x.promotional_keywords||[],spct:x.savings_percentage,samt:x.savings_amount,
+       mbq:x.multi_buy_quantity,mbp:x.multi_buy_price,vfrom:x.valid_from,vuntil:x.valid_until,
+       loy:x.loyalty_price,lprog:x.loyalty_program,url:x.product_url,retailer:x.retailer,uc:x.unified_category}));
+   }
+   realLive={search,folder,generated:new Date().toISOString()};
+   return true;
+ }catch(e){ return false; }
+ finally{ clearTimeout(to); }
+ }
+ /* Dynamische data-copy (appbalk, noot, instellingen). */
+ function updateDataCopy(){
+ const real=state.dataMode==='real';
+ const sub=$('#dataSub');
+ if(sub) sub.textContent=real
+   ?`Week 52 · 21–26 dec · echte acties · ${realLive?'live opgehaald':'peildatum '+peilLabel()}`
+   :'Week 52 · 21–26 dec · prijzen: voorbeelddata';
+ const note=$('#protoNote');
+ if(note) note.textContent=real
+   ?'Prijzen: actuele aanbiedingen via PrijsProfeet (gratis laag). Producten zonder actie hebben deze week geen deal — basisprijzen zitten in de betaalde laag.'
+   :'Prototype — alle prijzen en aanbiedingen zijn voorbeelddata.';
+ const cap=$('#dataCap');
+ if(cap) cap.textContent=real
+   ?`Je ziet echte actuele aanbiedingen · ${realLive?'live opgehaald':'peildatum '+peilLabel()}`
+   :'Je ziet voorbeelddata (prototype, week 52)';
+ const btn=$('#dataModeBtn');
+ if(btn) btn.textContent=real?'Voorbeelddata':'← Echte data';
+ }
 
 /* ==================================================================
    STATE
@@ -524,7 +703,7 @@ const DEFAULT_LIST = [
 ];
 let state = {
   list: DEFAULT_LIST.map(x=>({...x})),
-  dealsOn:true, splitOn:false, radius:15,
+  dealsOn:true, splitOn:false, radius:15, dataMode:'real',
   chainsOn:{ah:true,jumbo:true,lidl:true,aldi:true,plus:true},
   searched:false, listVersion:0, resultVersion:-1,
   folderFilter:'all',
@@ -534,7 +713,7 @@ try{
   if(saved && Array.isArray(saved.list)) state = {...state, ...saved, searched:false, resultVersion:-1};
 }catch(e){}
 function save(){ try{ localStorage.setItem('prijsjager-v1', JSON.stringify({
-  list:state.list, dealsOn:state.dealsOn, splitOn:state.splitOn, radius:state.radius, chainsOn:state.chainsOn
+  list:state.list, dealsOn:state.dealsOn, splitOn:state.splitOn, radius:state.radius, chainsOn:state.chainsOn, dataMode:state.dataMode
 })); }catch(e){} }
 function bumpList(){ state.listVersion++; state.searched=false; state.resultVersion=-1; save(); }
 
@@ -594,6 +773,7 @@ function storeTotals(){
    RENDER: LIJST
 ================================================================== */
 function renderList(){
+  if(state.dataMode==='real'){ renderListReal(); return; }
   const wrap = $('#listItems');
   $('#listCount').textContent = state.list.length ? `· ${state.list.length} product${state.list.length===1?'':'en'}` : '';
   if(!state.list.length){
@@ -662,6 +842,64 @@ function renderSuggestions(){
   $('#catList').innerHTML = CATALOG.map(p=>`<option value="${esc(p.name)}">`).join('');
 }
 
+/* --- Real-modus: lijst + breakdown op basis van actuele deals --- */
+function renderListReal(){
+  const wrap = $('#listItems');
+  $('#listCount').textContent = state.list.length ? `· ${state.list.length} product${state.list.length===1?'':'en'}` : '';
+  if(!state.list.length){
+    wrap.innerHTML = `<div class="empty"><b>Nog niets in je mandje</b>Voeg hierboven producten toe, of tik op een suggestie.</div>`;
+  } else {
+    wrap.innerHTML = state.list.map((item,i)=>{
+      const p = prodById(item.pid);
+      const name = p ? p.name : (item.name||'Onbekend product');
+      const cat = p ? p.cat : 'Zelf toegevoegd';
+      const deals = state.searched ? realDealsFor(item) : null;
+      let priceCell;
+      if(!state.searched) priceCell = `<div class="s">—</div>`;
+      else if(deals && deals.length){
+        const b=deals[0], ch=RETAILER2CHAIN[b.retailer];
+        priceCell = `<div class="p price">${b.price!=null?money(b.price):'—'}</div>
+          <div class="s">${ch?CHAINS[ch].name:'?'} <span class="badge badge-deal">${esc(realPromoLabel(b))}</span></div>`;
+      } else priceCell = `<div class="s">geen actuele deal</div>`;
+      const breakHtml = state.searched ? renderBreakdownReal(item, true) : '';
+      return `<div class="item" data-i="${i}">
+        <div class="item-main">
+          <div class="item-info">
+            <div class="item-name">${esc(name)}</div>
+            <div class="item-meta">${cat}${state.searched?' · tik voor acties per winkel':''}</div>
+          </div>
+          <div class="stepper" aria-label="Aantal">
+            <button data-act="dec" data-i="${i}" aria-label="Minder">−</button>
+            <span class="qty">${item.qty}</span>
+            <button data-act="inc" data-i="${i}" aria-label="Meer">+</button>
+          </div>
+          <div class="item-price">${priceCell}</div>
+          <button class="icon-btn" data-act="del" data-i="${i}" aria-label="Verwijderen">✕</button>
+        </div>
+        ${breakHtml}
+      </div>`;
+    }).join('');
+  }
+  $('#ctaCompare').textContent = state.searched
+    ? 'Vernieuw prijscheck'
+    : `Vergelijk prijzen${state.list.length?` (${state.list.length})`:''}`;
+  renderSuggestions();
+}
+function renderBreakdownReal(item, hidden){
+  const deals = realDealsFor(item);
+  const rows = activeChains().map(c=>{
+    const ch = CHAINS[c];
+    const ds = deals.filter(d=>RETAILER2CHAIN[d.retailer]===c);
+    if(!ds.length) return `<div class="break-row gone"><span class="dot" style="background:${ch.hex}"></span><span class="nm">${ch.name}</span><span class="pr">geen actuele deal</span></div>`;
+    return ds.slice(0,3).map((d,ix)=>`<div class="break-row ${ix===0?'best':''}">
+      <span class="dot" style="background:${ch.hex}"></span>
+      <span class="nm">${esc(d.name)}${d.brand?' · '+esc(d.brand):''}</span>
+      <span class="pr">${d.price!=null?money(d.price):'—'}${d.orig>d.price?` <span class="muted small" style="text-decoration:line-through">${money(d.orig)}</span>`:''} <span class="badge ${ix===0?'badge-deal':'badge-store'}">${esc(realPromoLabel(d))}</span></span>
+    </div>`).join('');
+  }).join('');
+  return `<div class="item-break"${hidden?' style="display:none"':''}>${rows||'<div class="small muted" style="padding:8px 0">Geen actuele deals in je ketens.</div>'}</div>`;
+}
+
 /* ==================================================================
    RENDER: VERGELIJK
 ================================================================== */
@@ -701,6 +939,7 @@ function runScan(){
   });
 }
 function renderCompare(){
+  if(state.dataMode==='real'){ renderCompareReal(); return; }
   if(!state.searched){ renderCompareIdle(); return; }
   const {totals, skipped} = storeTotals();
   const itemCount = state.list.filter(x=>prodById(x.pid)).length;
@@ -821,10 +1060,164 @@ function renderCompare(){
   });
 }
 
+/* --- Real-modus: vergelijk met actuele aanbiedingen --- */
+function renderCompareIdleReal(){
+  $('#cmpSub').textContent = `Match je lijst met actuele deals van ${activeChains().length} ketens`;
+  $('#cmpContent').innerHTML = `
+    <div class="card" style="text-align:center;padding:28px 20px">
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px">Klaar om te-jagen — echte data</div>
+      <p class="small muted" style="margin-bottom:16px">
+        ${state.list.length} product${state.list.length===1?'':'en'} · ${activeChains().length} ketens ·
+        ${realDealCount()} actuele aanbiedingen in de data${realLive?' (live)':''}.<br>
+        Peildatum: ${peilLabel()} · bron: PrijsProfeet.
+      </p>
+      <button class="btn btn-primary" id="startScan">Start prijscheck</button>
+    </div>
+    <p class="small muted" style="text-align:center">De gratis dealfeed bevat alleen actuele aanbiedingen — producten zonder actie tonen we eerlijk als "geen deal".</p>`;
+  $('#startScan').onclick = runScanReal;
+}
+function realDealCount(){
+  const src=(realLive&&realLive.search)?realLive.search:REAL.search;
+  const seen=new Set(); let n=0;
+  for(const k in src) for(const d of src[k]){
+    const c=RETAILER2CHAIN[d.retailer];
+    if(!c||!state.chainsOn[c]) continue;
+    const key=d.retailer+'|'+(d.ean||d.name);
+    if(!seen.has(key)){ seen.add(key); n++; }
+  }
+  return n;
+}
+async function runScanReal(){
+  const chains = activeChains();
+  $('#cmpSub').textContent = 'Actuele aanbiedingen verzamelen…';
+  $('#cmpContent').innerHTML = `<div class="card"><div class="section-title" style="margin-top:0">Actuele aanbiedingen verzamelen…</div>` +
+    chains.map(c=>`<div class="scan-row" data-c="${c}">
+      <span class="dot" style="background:${CHAINS[c].hex}"></span>
+      <span class="nm">${CHAINS[c].name}</span>
+      <span class="st"><span class="spinner"></span></span>
+    </div>`).join('') + `</div>`;
+  /* Live verversen als server.py draait (max ~10s); anders snapshot gebruiken */
+  const livePromise = refreshRealLive();
+  const timer = new Promise(res=>setTimeout(()=>res(false), 10000));
+  await Promise.race([livePromise, timer]);
+  chains.forEach((c,i)=>{
+    setTimeout(()=>{
+      const row = document.querySelector(`.scan-row[data-c="${c}"] .st`);
+      if(row) row.innerHTML = '✓ deals gecheckt';
+      const r = document.querySelector(`.scan-row[data-c="${c}"]`);
+      if(r) r.classList.add('done');
+      if(i===chains.length-1){
+        setTimeout(()=>{ state.searched=true; state.resultVersion=state.listVersion; renderList(); renderCompare(); }, 350);
+      }
+    }, 380*(i+1));
+  });
+}
+function renderCompareReal(){
+  if(!state.searched){ renderCompareIdleReal(); return; }
+  const chains = activeChains();
+  const perChain={}; chains.forEach(c=>perChain[c]={n:0,sav:0});
+  let matched=0, saving=0;
+  const bestByItem = state.list.map(item=>{
+    const deals=realDealsFor(item);
+    if(deals.length){
+      matched++;
+      const b=deals[0], c=RETAILER2CHAIN[b.retailer];
+      if(perChain[c]){ perChain[c].n++;
+        if(state.dealsOn && b.orig!=null && b.price!=null && b.orig>b.price){ const s=b.orig-b.price; perChain[c].sav+=s; saving+=s; } }
+    }
+    return {item, deals};
+  });
+  let html='';
+  html += `<div class="card">
+    <div class="sum-hero">
+      <span class="muted small">Actuele deals:</span>
+      <span class="who">${matched}/${state.list.length}</span>
+      <span class="big" style="font-size:22px">${saving>0?money(saving):'—'}</span>
+    </div>
+    <div class="sum-sub">${saving>0?`totale korting t.o.v. reguliere prijs (beste deal per product).`:'geen besparing berekend — er zijn momenteel geen prijskortingen in je selectie.'}
+      ${realLive?' · live opgehaald via server.py':' · snapshot '+peilLabel()} · bron: PrijsProfeet</div>
+    <div style="margin-top:10px;border-top:1px solid var(--surface-2);padding-top:4px">
+      <div class="switch-row">
+        <div class="lbl">Dealprijzen meerekenen</div>
+        <div class="switch ${state.dealsOn?'on':''}" id="swDeals2" role="switch" aria-checked="${state.dealsOn}" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div class="lbl">Split-mand</div>
+        <div class="switch ${state.splitOn?'on':''}" id="swSplit2" role="switch" aria-checked="${state.splitOn}" tabindex="0"></div>
+      </div>
+    </div>
+  </div>`;
+  html += `<div class="section-title">Per product — actuele aanbiedingen</div>`;
+  html += bestByItem.map(({item, deals})=>{
+    const p=prodById(item.pid);
+    const name=p?p.name:(item.name||'?');
+    if(!deals.length){
+      return `<div class="item"><div class="item-main"><div class="item-info">
+        <div class="item-name">${esc(name)} <span class="muted small">×${item.qty}</span></div>
+        <div class="item-meta">geen actuele deal — de gratis feed bevat alleen aanbiedingen; basisprijzen zitten in de betaalde laag</div></div></div></div>`;
+    }
+    const rows=deals.slice(0,4).map((d,ix)=>{
+      const c=RETAILER2CHAIN[d.retailer], ch=CHAINS[c];
+      return `<div class="break-row ${ix===0?'best':''}">
+        <span class="dot" style="background:${ch.hex}"></span>
+        <span class="nm">${esc(d.name)}${d.brand?' · '+esc(d.brand):''}<div class="small muted">${validLabel(d)}</div></span>
+        <span class="pr">${d.price!=null?money(d.price):'—'}${d.orig>d.price?` <span class="muted small" style="text-decoration:line-through">${money(d.orig)}</span>`:''} <span class="badge ${ix===0?'badge-deal':'badge-store'}">${esc(realPromoLabel(d))}</span></span>
+      </div>`;
+    }).join('');
+    return `<div class="item">
+      <div class="item-main"><div class="item-info">
+        <div class="item-name">${esc(name)} <span class="muted small">×${item.qty}</span></div>
+        <div class="item-meta">${deals.length} actuele deal${deals.length===1?'':'s'} gevonden</div>
+      </div></div>
+      <div class="item-break" style="display:block;border-top:1px dashed var(--surface-2)">${rows}</div>
+    </div>`;
+  }).join('');
+  if(state.splitOn){
+    html += `<div class="section-title">Split-mand — beste deal per product</div>`;
+    const groups={}; let total=0;
+    for(const {item, deals} of bestByItem){
+      if(!deals.length) continue;
+      const b=deals[0], c=RETAILER2CHAIN[b.retailer];
+      (groups[c]=groups[c]||[]).push({item,d:b});
+      if(b.price!=null) total+=b.price*item.qty;
+    }
+    html += `<div class="card">`+Object.keys(groups).map(c=>{
+      const sub=groups[c].reduce((s,g)=>s+(g.d.price||0)*g.item.qty,0);
+      return `<div style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px">
+          <span class="dot" style="width:10px;height:10px;border-radius:50%;background:${CHAINS[c].hex};display:inline-block"></span>
+          ${CHAINS[c].name} <span style="margin-left:auto" class="price">${money(sub)}</span>
+        </div>`+
+        groups[c].map(g=>`<div class="split-item">· ${esc(prodById(g.item.pid)?prodById(g.item.pid).name:(g.item.name||'?'))} ×${g.item.qty} <span class="muted">(${g.d.price!=null?money(g.d.price):'—'}/st · ${esc(realPromoLabel(g.d))})</span></div>`).join('')+
+      `</div>`;
+    }).join('')+
+    `<div class="split-total"><span>Totaal deals over ${Object.keys(groups).length} keten${Object.keys(groups).length===1?'':'s'}</span><span class="price">${money(total)}</span></div>
+     <p class="small muted" style="margin-top:8px">Alleen producten met een actuele deal tellen mee. Een volledige mandvergelijking vereist de betaalde shelf-prices-API.</p></div>`;
+  } else {
+    html += `<div class="section-title">Acties per keten (jouw lijst)</div>`;
+    html += chains.map(c=>{
+      const t=perChain[c];
+      return `<div class="card store-card">
+        <span class="dot" style="background:${CHAINS[c].hex}"></span>
+        <div class="nm"><b>${CHAINS[c].name}</b><div class="cap">${storeInfo(c).loc} · ${storeInfo(c).km} km</div></div>
+        <div class="tot"><div class="p price">${t.n} deal${t.n===1?'':'s'}</div><div class="cap">${t.sav>0?money(t.sav)+' korting':'—'}</div></div>
+      </div>`;
+    }).join('');
+  }
+  $('#cmpSub').textContent = `${realLive?'Live':peilLabel()} · ${matched}/${state.list.length} producten met een deal`;
+  $('#cmpContent').innerHTML = html;
+  const b1=$('#swDeals2'), b2=$('#swSplit2');
+  if(b1) b1.onclick=()=>{ state.dealsOn=!state.dealsOn; save(); renderCompareReal(); syncSettings(); };
+  if(b2) b2.onclick=()=>{ state.splitOn=!state.splitOn; save(); renderCompareReal(); syncSettings(); };
+}
+
 /* ==================================================================
    RENDER: FOLDER
 ================================================================== */
 function renderFolder(){
+  if(state.dataMode==='real'){ renderFolderReal(); return; }
+  const sm0=$('#scanMeta');
+  if(sm0 && sm0.textContent.startsWith('Live opgehaald')) sm0.textContent='Laatste scan: 23 dec, 03:12 · nachtroutine';
   const chips = [{k:'all',l:'Alle'},{k:'ah',l:'AH'},{k:'jumbo',l:'Jumbo'},{k:'lidl',l:'Lidl'},{k:'aldi',l:'Aldi'},{k:'plus',l:'PLUS'}];
   $('#folderChips').innerHTML = chips.map(c=>{
     const dot = c.k!=='all'?`<span class="dot" style="background:${CHAINS[c.k].hex}"></span>`:'';
@@ -862,7 +1255,60 @@ function renderFolder(){
     b.onclick=()=>{ state.folderFilter=b.dataset.f; renderFolder(); };
   });
 }
+function renderFolderReal(){
+  const chips = [{k:'all',l:'Alle'},{k:'ah',l:'AH'},{k:'jumbo',l:'Jumbo'},{k:'lidl',l:'Lidl'},{k:'aldi',l:'Aldi'},{k:'plus',l:'PLUS'}];
+  $('#folderChips').innerHTML = chips.map(c=>{
+    const dot = c.k!=='all'?`<span class="dot" style="background:${CHAINS[c.k].hex}"></span>`:'';
+    return `<button class="chip ${state.folderFilter===c.k?'on':''}" data-f="${c.k}">${dot}${c.l}</button>`;
+  }).join('');
+  const deals = realFolderDeals().filter(d=>state.folderFilter==='all'||RETAILER2CHAIN[d.retailer]===state.folderFilter);
+  const srcLabel = realLive ? 'live opgehaald' : 'snapshot '+peilLabel();
+  let html = `<div class="small muted" style="margin:2px 2px 10px">Actuele aanbiedingen · ${srcLabel} · ${deals.length} gevonden · bron: <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener" style="color:inherit">PrijsProfeet</a></div>`;
+  html += deals.map(d=>{
+    const c=RETAILER2CHAIN[d.retailer]; const ch=CHAINS[c];
+    const pid=catalogMatchForDeal(d);
+    const inList = pid && state.list.some(x=>x.pid===pid);
+    return `<div class="card offer">
+      <span class="dot" style="background:${ch.hex}"></span>
+      <div class="offer-body">
+        <div class="offer-name">${esc(d.name)}</div>
+        <div class="offer-store">${ch.name}${d.brand?' · '+esc(d.brand):''} · ${validLabel(d)}</div>
+        <div class="offer-prices">
+          ${d.price!=null?`<span class="new price">${money(d.price)}</span>`:''}
+          ${d.orig>d.price?`<span class="old">${money(d.orig)}</span>`:''}
+          <span class="badge badge-deal">${esc(realPromoLabel(d))}</span>
+          ${d.spct?`<span class="badge badge-save">${Math.round(d.spct)}% voordeel</span>`:''}
+        </div>
+        <div class="offer-foot">
+          ${pid?`<button class="btn-mini" data-offer-add="${pid}" ${inList?'disabled':''}>${inList?'In je lijst':'+ Toevoegen'}</button>`:''}
+          ${d.ptype==='multi_buy'&&d.mbq&&d.mbp?`<span class="small muted">= ${money(d.mbp/d.mbq)} p.st bij ${d.mbq}</span>`:''}
+          ${d.ptype==='one_plus_one'?`<span class="small muted">1+1 / 2e halve prijs</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('') || `<div class="empty"><b>Niets gevonden</b>Geen actuele aanbiedingen voor deze filter.</div>`;
+  $('#folderList').innerHTML = html;
+  document.querySelectorAll('[data-offer-add]').forEach(b=>{
+    b.onclick=()=>{ addToCatalog(b.dataset.offerAdd); };
+  });
+  document.querySelectorAll('#folderChips .chip').forEach(b=>{
+    b.onclick=()=>{ state.folderFilter=b.dataset.f; renderFolder(); };
+  });
+  const sm=$('#scanMeta');
+  if(sm) sm.textContent = realLive
+    ? 'Live opgehaald: '+new Date().toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · server.py'
+    : 'Peildatum: '+peilLabel()+' · bron: PrijsProfeet (snapshot)';
+}
 function scanNow(){
+  if(state.dataMode==='real'){
+    const b=$('#scanNowBtn'); b.disabled=true;
+    refreshRealLive().then(ok=>{
+      b.disabled=false;
+      renderFolder();
+      toast(ok?'Live deals opgehaald — alles is up-to-date':'Geen server (server.py) — snapshot van '+peilLabel()+' blijft getoond');
+    });
+    return;
+  }
   const feed=$('#scanFeed'); const btn=$('#scanNowBtn');
   btn.disabled=true;
   const steps=['Folder ophalen — 5 ketens…','Prijzen & aktiemeschanieken uitlezen…','Matchen met jouw lijst…','Klaar! Prijzen bijgewerkt.'];
@@ -927,7 +1373,7 @@ function addCustom(name){
   if(known){ addToCatalog(known.id); $('#addInput').value=''; return; }
   state.list.push({pid:null, name, qty:1}); bumpList(); renderList();
   $('#addInput').value='';
-  toast('Toegevoegd — in prototype zonder prijsdata');
+  toast(state.dataMode==='real' ? 'Toegevoegd — we matchen het met actuele deals' : 'Toegevoegd — in prototype zonder prijsdata');
 }
 let toastTimer=null;
 function toast(msg, actionLabel, actionFn){
@@ -1052,6 +1498,15 @@ function promoLabel(it){
   return (p.promotional_keywords||[])[0] || 'actie';
 }
 async function fetchLiveOffers(){
+  if(state.dataMode==='real'){
+    const b=$('#liveBtn'); if(!b||b.disabled) return;
+    b.disabled=true; $('#scanMeta').textContent='Live aanbiedingen ophalen…';
+    const ok=await refreshRealLive();
+    b.disabled=false;
+    renderFolder();
+    if(!ok) toast('Live ophalen mislukt — server.py draait niet? Snapshot van '+peilLabel()+' getoond.');
+    return;
+  }
   const btn=$('#liveBtn'); if(!btn||btn.disabled) return;
   btn.disabled=true; $('#scanMeta').textContent='Live aanbiedingen ophalen…';
   try{
@@ -1093,7 +1548,7 @@ async function fetchLiveOffers(){
 function showView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active', el.id==='view-'+v));
   document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('on', el.dataset.view===v));
-  if(v==='vergelijk'){ state.searched?renderCompare():renderCompareIdle(); }
+  if(v==='vergelijk'){ state.searched ? renderCompare() : (state.dataMode==='real' ? renderCompareIdleReal() : renderCompareIdle()); }
   if(v==='folder') renderFolder();
   if(v==='instellingen') renderSettings();
 }
@@ -1101,7 +1556,7 @@ document.querySelectorAll('.nav-btn').forEach(b=>{ b.onclick=()=>showView(b.data
 
 $('#addBtn').onclick=()=>addCustom($('#addInput').value);
 $('#addInput').addEventListener('keydown',e=>{ if(e.key==='Enter') addCustom($('#addInput').value); });
-$('#ctaCompare').onclick=()=>{ showView('vergelijk'); if(state.searched) runScan(); else renderCompareIdle(); };
+$('#ctaCompare').onclick=()=>{ showView('vergelijk'); if(state.dataMode==='real'){ if(state.searched) runScanReal(); } else { if(state.searched) runScan(); } };
 $('#scanNowBtn').onclick=scanNow;
 $('#locBtn').onclick=useMyLocation;
 $('#liveBtn').onclick=fetchLiveOffers;
@@ -1136,6 +1591,14 @@ $('#swSplit').onclick=()=>{ state.splitOn=!state.splitOn; save(); syncSettings()
 /* init */
 renderList();
 renderSettings();
+updateDataCopy();
+$('#dataModeBtn').onclick=()=>{
+  state.dataMode = state.dataMode==='real' ? 'demo' : 'real';
+  save(); updateDataCopy(); renderList(); renderSettings();
+  if(state.searched) renderCompare();
+  renderFolder();
+  toast(state.dataMode==='real' ? 'Echte aanbiedingen (PrijsProfeet) — peildatum '+peilLabel() : 'Voorbeelddata (prototype, week 52)');
+};
 </script>
 <script>
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js')); }
