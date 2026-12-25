@@ -998,7 +998,7 @@ function useMyLocation(){
     try{
       let r=null;
       try{ const x=await fetch(`/osm/reverse?lat=${geo.lat}&lon=${geo.lon}`); if(x.ok) r=await x.json(); }catch(e){}
-      if(!r){ const x=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${geo.lat}&lon=${geo.lon}&zoom=14`); if(x.ok) r=await x.json(); }
+      if(!r){ const x=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${geo.lat}&lon=${geo.lon}&zoom=14`,{signal:AbortSignal.timeout(10000)}); if(x.ok) r=await x.json(); }
       const a=(r&&r.address)||{}; const town=a.city||a.town||a.village||a.municipality||'';
       geo.label=(a.postcode?a.postcode+' ':'')+(town||`${geo.lat.toFixed(3)}, ${geo.lon.toFixed(3)}`);
     }catch(e){ geo.label=`${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)}`; }
@@ -1022,7 +1022,7 @@ async function fetchNearbyStores(){
       // Statische hosting (GitHub Pages): direct naar Overpass — die staat CORS toe
       for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
         try{
-          const x=await fetch(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
+          const x=await fetch(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:AbortSignal.timeout(20000)});
           if(x.ok){ data=await x.json(); break; }
         }catch(e){}
       }
