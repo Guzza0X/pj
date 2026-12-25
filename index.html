@@ -535,17 +535,23 @@ const OFFERS = [
  /* Catalogus-item -> toegestane unified_category (PrijsProfeet-taxonomie),
   zodat 'melk' geen zonnemelk (huidverzorging) of Tony's-reep (snoep) toont. */
  const CAT_REAL = {
- melk:['zuivel-eieren'], eieren:['zuivel-eieren'],
- bananen:['groente-fruit'], brood:['brood-bakkerij'],
- kaas:['kaas','zuivel-eieren'], haloumi:['kaas','zuivel-eieren'],
- kipfilet:['vlees'], gehakt:['vlees'],
- spaghetti:['pasta-rijst-wereldkeuken'],
- tomatensaus:['soepen-conserven-sauzen','pasta-rijst-wereldkeuken'],
- koffie:['koffie-thee'], toiletroll:['huishouden','nonfood','verpakking'],
- appelsap:['frisdrank','drank'],
- kruidnoten:['snoep-koek-chips'], speculaas:['snoep-koek-chips','brood-bakkerij'],
- komkommer:['groente-fruit'], tomaten:['groente-fruit'], aardappelen:['groente-fruit'],
- pindakaas:['ontbijt'], chips:['snoep-koek-chips'],
+   melk:['zuivel-eieren'], eieren:['zuivel-eieren'],
+   bananen:['groente-fruit'], brood:['brood-bakkerij'],
+   kaas:['kaas','zuivel-eieren'], haloumi:['kaas','zuivel-eieren'],
+   kipfilet:['vlees'], gehakt:['vlees'],
+   spaghetti:['pasta-rijst-wereldkeuken'],
+   tomatensaus:['soepen-conserven-sauzen','pasta-rijst-wereldkeuken'],
+   koffie:['koffie-thee'], toiletroll:['huishouden','nonfood','verpakking'],
+   appelsap:['frisdrank','drank'],
+   kruidnoten:['snoep-koek-chips'], speculaas:['snoep-koek-chips','brood-bakkerij'],
+   komkommer:['groente-fruit'], tomaten:['groente-fruit'], aardappelen:['groente-fruit'],
+   pindakaas:['ontbijt'], chips:['snoep-koek-chips'],
+ };
+ /* Naamsuitsluiting: de API-categorie is niet altijd zuiver (bv. zonnemelk
+    als "zuivel" gecategoriseerd), dus ook op naam filteren. */
+ const GLOBAL_JUNK = ['zonnemelk','solaire','douchegel','shampoo','zeep','wasverm','verfm','lambden','lambaard','deodorant','tandpasta','parfum'];
+ const EXCLUDE_REAL = {
+   melk:['choco','reep','nutbar','praline','bonbon','biscuit','koek','wafel','pudding','yoghurt','kwark','kokosmelk','amandel','hazelnoot','karnemelk','custard','solaire','zonnemelk'],
  };
  const SEARCH_TERMS = {melk:'melk',eieren:'eieren',bananen:'bananen',brood:'brood',kaas:'kaas',haloumi:'haloumi',kipfilet:'kipfilet',gehakt:'gehakt',spaghetti:'spaghetti',tomatensaus:'tomatensaus',koffie:'koffie',toiletroll:'toiletrollen',appelsap:'appelsap',kruidnoten:'kruidnoten',speculaas:'speculaas',komkommer:'komkommer',tomaten:'tomaten',aardappelen:'aardappelen',pindakaas:'pindakaas',chips:'chips'};
  const STOP_TOKENS = new Set(['stuks','stk','stuk','gram','pak','pakket','blik','doos','verpakking','inhalt','netto','bonus','extra','groot','klein','verse','diepvries','el']);
@@ -579,7 +585,10 @@ const OFFERS = [
  for(const d of pool){
    const chain=RETAILER2CHAIN[d.retailer];
    if(!chain||!state.chainsOn[chain]) continue;
+   const nm=((d.name||'')+' '+(d.brand||'')).toLowerCase();
+   if(GLOBAL_JUNK.some(x=>nm.includes(x))) continue;
    if(cats){ if(!d.uc||cats.indexOf(d.uc)===-1) continue; }
+   if(item.pid&&EXCLUDE_REAL[item.pid]&&EXCLUDE_REAL[item.pid].some(x=>nm.includes(x))) continue;
    const dt=new Set(realTokens((d.name||'')+' '+(d.brand||'')));
    const hit=it.filter(w=>dt.has(w)).length;
    if(hit/it.length<0.5) continue;
@@ -618,7 +627,9 @@ const OFFERS = [
  }
  /* Match een echte deal met een catalogus-product (voor "+ Toevoegen"). */
  function catalogMatchForDeal(d){
- const dt=new Set(realTokens((d.name||'')+' '+(d.brand||'')));
+   const nm=((d.name||'')+' '+(d.brand||'')).toLowerCase();
+   if(GLOBAL_JUNK.some(x=>nm.includes(x))) return null;
+   const dt=new Set(realTokens((d.name||'')+' '+(d.brand||'')));
  let best=null;
  for(const p of CATALOG){
    const it=realTokens(p.name); if(!it.length) continue;
