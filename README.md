@@ -28,3 +28,8 @@ Aanbeveling: **Prijsjager**. Alternatieven in het research-document (§7).
    **Let op:** de locatieprompt vereist HTTPS — via LAN-http (`http://<ip>:8090`) werkt de app
    wél (live folder, UI) maar niet de locatieknop. Voor locatie op de telefoon is een HTTPS-tunnel nodig.
 5. Bronvermelding: aanbiedingen/prijzen via prijsprofeet.nl · winkels/locaties © OpenStreetMap.
+
+## License
+**View-only — all rights reserved.** Published for visibility/portfolio purposes;
+no copying, reuse, modification, or derivative works without written permission.
+See [LICENSE](LICENSE).
