@@ -1,6 +1,6 @@
 # Supermarkt-prijsvergelijking Tegelen — bronnen, aanpak & prototype
 
-**Datum:** 23 december 2026 · **Bijlage bij:** `index.html` (app-prototype "Prijsjager") · **Vraag:**** eigen project
+**Datum:** 23 december 2026 · **Bijlage bij:** `index.html` (app-prototype "Prijsjager") · **Vraag:** eigen project
 
 ## 1. Samenvatting
 
