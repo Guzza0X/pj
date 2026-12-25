@@ -996,8 +996,10 @@ function useMyLocation(){
   navigator.geolocation.getCurrentPosition(async pos=>{
     geo.lat=pos.coords.latitude; geo.lon=pos.coords.longitude; geo.active=true;
     try{
-      const r=await fetch(`/osm/reverse?lat=${geo.lat}&lon=${geo.lon}`).then(x=>x.json());
-      const a=r.address||{}; const town=a.city||a.town||a.village||a.municipality||'';
+      let r=null;
+      try{ const x=await fetch(`/osm/reverse?lat=${geo.lat}&lon=${geo.lon}`); if(x.ok) r=await x.json(); }catch(e){}
+      if(!r){ const x=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${geo.lat}&lon=${geo.lon}&zoom=14`); if(x.ok) r=await x.json(); }
+      const a=(r&&r.address)||{}; const town=a.city||a.town||a.village||a.municipality||'';
       geo.label=(a.postcode?a.postcode+' ':'')+(town||`${geo.lat.toFixed(3)}, ${geo.lon.toFixed(3)}`);
     }catch(e){ geo.label=`${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)}`; }
     await fetchNearbyStores();
@@ -1014,8 +1016,18 @@ async function fetchNearbyStores(){
   const r=state.radius*1000;
   const q=`[out:json][timeout:25];(nwr["shop"="supermarket"]["brand"~"^(Albert Heijn|Jumbo|Lidl|Aldi|PLUS)$",i](around:${r},${geo.lat},${geo.lon});nwr["shop"="supermarket"]["name"~"^(Albert Heijn|Jumbo|Lidl|Aldi|PLUS)",i](around:${r},${geo.lat},${geo.lon}););out center 80;`;
   try{
-    const data=await fetch(`/osm/overpass?data=${encodeURIComponent(q)}&r=${r}&lat=${geo.lat}&lon=${geo.lon}`).then(x=>{
-      if(!x.ok) throw new Error('HTTP '+x.status); return x.json();});
+    let data=null;
+    try{ const x=await fetch(`/osm/overpass?data=${encodeURIComponent(q)}&r=${r}&lat=${geo.lat}&lon=${geo.lon}`); if(x.ok) data=await x.json(); }catch(e){}
+    if(!data){
+      // Statische hosting (GitHub Pages): direct naar Overpass — die staat CORS toe
+      for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+        try{
+          const x=await fetch(host,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
+          if(x.ok){ data=await x.json(); break; }
+        }catch(e){}
+      }
+    }
+    if(!data) throw new Error('geen bereikbare overpass-server');
     const byChain={};
     for(const el of (data.elements||[])){
       const c=chainFromTags(el.tags||{}); if(!c) continue;
@@ -1046,6 +1058,11 @@ async function fetchLiveOffers(){
     const chains=['ah','jumbo','lidl','aldi','plus'];
     const SLUG={ah:'albert_heijn',jumbo:'jumbo',lidl:'lidl',aldi:'aldi',plus:'plus'};
     const res=await Promise.all(chains.map(c=>fetch(`/pp/deals/top?retailer=${SLUG[c]}&current_only=true`).then(r=>r.ok?r.json():null).catch(()=>null)));
+    if(res.every(x=>!x)){
+      liveState={html:'', error:'Live feed heeft de lokale server nodig (server.py): PrijsProfeet blokkeert browser-calls (geen CORS). Op GitHub Pages is de ⚡-feed daarom niet beschikbaar; locatie en de rest werken wel.'};
+      $('#scanMeta').textContent='Live niet beschikbaar op statische hosting';
+      renderFolder(); return;
+    }
     let html='', count=0;
     chains.forEach((c,i)=>{
       const items=(res[i]&&res[i].top_by_percentage)||[];

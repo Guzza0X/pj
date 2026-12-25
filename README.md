@@ -29,6 +29,11 @@ Aanbeveling: **Prijsjager**. Alternatieven in het research-document (§7).
    wél (live folder, UI) maar niet de locatieknop. Voor locatie op de telefoon is een HTTPS-tunnel nodig.
 5. Bronvermelding: aanbiedingen/prijzen via prijsprofeet.nl · winkels/locaties © OpenStreetMap.
 
+## Online versie (GitHub Pages)
+**https://guzza0x.github.io/pj/** — bereikbaar vanaf elk netwerk (HTTPS).
+- 📍 Locatie: werkt — de browser roept Overpass/Nominatim direct aan (beide staan CORS toe).
+- ⚡ Live-deals: vereist `server.py` (PrijsProfeet blokkeert browser-calls); op Pages verschijnt een melding.
+
 ## License
 **View-only — all rights reserved.** Published for visibility/portfolio purposes;
 no copying, reuse, modification, or derivative works without written permission.
